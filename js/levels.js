@@ -6,7 +6,7 @@ import { digit, place } from "./steps.js";
 export const LEVELS = {
   beginner: { name: "Beginner", note: "Very easy words, one small step at a time." },
   medium: { name: "Medium", note: "School maths words and shorter steps." },
-  pro: { name: "Pro", note: "Adult words and quick working." },
+  pro: { name: "Pro", note: "Adult words, quick working and advanced maths." },
 };
 export const isLevel = (level) => Object.hasOwn(LEVELS, level);
 

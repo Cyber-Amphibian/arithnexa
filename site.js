@@ -4,7 +4,6 @@
 // The page needs the mount markup from assistant-section.html.
 import { App } from "./js/app.js";
 import { keepChecked } from "./js/checked.js";
-import { findProblem, wantsAnswer } from "./js/find.js";
 import { PRIVATE_REPLY, screen } from "./js/safe.js";
 
 /**
@@ -142,19 +141,23 @@ export class AssistantMount {
       // Forms in the chat do not go through the input, so check here too.
       const reply = screen(`${text} ${JSON.stringify(options?.interaction?.values ?? "")}`);
       if (reply) throw new Error(reply);
-      App.page.said = [];
-      App.page.asked = text;
-      const result = await run(text, options);
-      // Small models sometimes answer without asking the page to mark the sum. Then the
-      // page finds the sum in the message and marks it anyway.
-      if (!App.page.said.length && wantsAnswer(text)) {
-        const sums = findProblem(text);
-        if (sums) App.page.mark(sums);
+      App.page.hear(text);
+      let result;
+      try {
+        result = await run(text, options);
+      } catch (error) {
+        // A small model can go round in circles until its steps run out. The page's code can
+        // still answer, or say what it can't check.
+        if (!/gave no answer/.test(error?.message)) throw error;
+        result = { text: "" };
+        engine.history.push({ role: "user", content: text }, { role: "assistant", content: "" });
       }
-      const kept = keepChecked(result.text, App.page.said, text);
+      // Small models sometimes forget to make the sheet for "give me practice for that".
+      if (!App.page.said.length && App.page.lastMistake && /practi[cs]e.*\b(that|this|it)\b/i.test(text)) App.page.practise("last_mistake");
+      const kept = keepChecked(result.text, App.page.said, text, App.page.level);
       if (kept !== result.text) {
         const last = engine.history.at(-1);
-        if (last?.role === "assistant") last.content = last.content.replace(result.text, () => kept);
+        if (last?.role === "assistant") last.content = result.text ? last.content.replace(result.text, () => kept) : kept;
         result.text = kept;
       }
       return result;
@@ -185,7 +188,7 @@ export class AssistantMount {
         line.setAttribute("aria-hidden", "true");
         status.append(line);
       }
-      line.textContent = `Still thinking (${seconds} seconds). An AI on your own computer can take a minute or two.`;
+      line.textContent = `Still thinking (${seconds} seconds). An AI on your own computer can take a minute or two.${App.page.marked ? " Your answer is already below the chat." : ""}`;
     }, 1000);
   }
 

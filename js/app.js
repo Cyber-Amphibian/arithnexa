@@ -1,14 +1,32 @@
 // The page: homework checker, practice sheet and the record of mistakes on this device.
 // The buttons and the assistant call the same methods, so both follow the same rules.
-import { checkHomework } from "./homework.js";
+import { ALL_MISTAKES, isMistake, tipAt } from "./catalog.js";
+import { findProblem, sameNumbers, topicIn, wantsAnswer } from "./find.js";
+import { checkHomework, markAnswer } from "./homework.js";
+import { explainIdea } from "./ideas.js";
+import { LEVELS, isLevel } from "./levels.js";
 import { MISTAKES } from "./mistakes.js";
-import { LEVELS, isLevel, tipFor } from "./levels.js";
-import { SKILLS, sheet } from "./practice.js";
-import { mark, parse } from "./sums.js";
+import { PRO_SKILLS, SKILLS, sheet } from "./practice.js";
 import { check } from "./tools.js";
 
 const STORE = "arithnexa-mistakes-v1";
 const LEVEL = "arithnexa-level";
+// One question with an answer for each Pro topic, some right and some wrong.
+const EXAMPLES = {
+  "Linear equations": "5x - 4 = 2x + 11 → x = 7/3",
+  "Quadratic equations": "x² - 5x + 6 = 0 → x = 2",
+  "Two equations": "2x + y = 11, x - y = 1 → x = 4, y = 3",
+  "Powers and roots": "27^(2/3) = 18",
+  "Order of operations": "2 + 3 × 4 = 20",
+  Logs: "log2(8) = 4",
+  Differentiation: "d/dx (3x² + sin(2x)) = 6x + cos(2x)",
+  Integration: "∫ (3x² + 2x) dx = x³ + x²",
+  "Between limits": "∫ x² dx from 1 to 3 = 26/3",
+  Determinants: "det [1 2; 3 4] = 10",
+  "Inverse matrices": "inverse [2 1; 5 3] = [3 1; 5 2]",
+  "Multiplying matrices": "[1 2; 3 4] × [5 6; 7 8] = [5 12; 21 32]",
+  "Complex numbers": "(2 + 3i)(1 - 2i) = -4 - i",
+};
 const $ = (id) => document.getElementById(id);
 
 function el(tag, className, text) {
@@ -30,8 +48,18 @@ export class App {
     // What the page's code said during this chat message. site.js checks the AI against it.
     this.said = [];
     this.asked = "";
+    this.marked = null;
+    this.practised = null;
     for (const [id, m] of Object.entries(MISTAKES)) $("focus-mistakes").append(new Option(m.name, id));
     for (const [id, s] of Object.entries(SKILLS)) $("focus-skills").append(new Option(s.name, id));
+    for (const [id, s] of Object.entries(PRO_SKILLS)) $("focus-pro").append(new Option(s.name, id));
+    for (const [id, m] of Object.entries(ALL_MISTAKES)) if (m.pro) $("focus-pro-mistakes").append(new Option(m.name, id));
+    for (const [name, line] of Object.entries(EXAMPLES)) {
+      const add = el("button", "plain", name);
+      add.type = "button";
+      add.addEventListener("click", () => this.tryExample(line));
+      $("pro-examples").append(add);
+    }
     $("check-form").addEventListener("submit", (e) => { e.preventDefault(); this.checkFromPage(); });
     $("sheet-form").addEventListener("submit", (e) => { e.preventDefault(); this.makeSheet($("focus").value, Number($("count").value)); });
     $("mark-sheet").addEventListener("click", () => this.markSheet());
@@ -75,14 +103,27 @@ export class App {
     document.documentElement.dataset.level = level;
     for (const input of document.querySelectorAll(".levels input")) input.checked = input.value === level;
     for (const note of document.querySelectorAll(".level-note")) note.textContent = LEVELS[level].note;
+    const pro = level === "pro";
+    $("pro-topics").hidden = !pro;
+    for (const id of ["focus-pro", "focus-pro-mistakes"]) Object.assign($(id), { hidden: !pro, disabled: !pro });
+    if (!pro && $("focus").selectedOptions[0]?.parentElement.disabled) $("focus").selectedIndex = 0;
     if (this.shown.page) this.showResults(checkHomework(this.shown.page, level));
     if (this.shown.chat) this.showChecked(checkHomework(this.shown.chat, level), this.shown.chat);
     if (this.sheet) $("sheet-tip").textContent = this.tip(this.sheet.focus);
   }
 
   tip(focus) {
-    if (!Object.hasOwn(MISTAKES, focus)) return "";
-    return this.level === "beginner" ? MISTAKES[focus].tip : tipFor(focus);
+    return tipAt(focus, this.level);
+  }
+
+  // Put an example in the homework box, under what is there, and mark it.
+  tryExample(line) {
+    const box = $("homework");
+    const mine = box.value.trim() && box.value !== box.defaultValue ? box.value.trim().split("\n") : [];
+    box.value = [...mine.filter((l) => l !== line), line].slice(-20).join("\n");
+    this.showResults(checkHomework(box.value, this.level));
+    this.shown.page = box.value;
+    $("results").lastElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   // Mark sums for the chat, with the words of the chosen level.
@@ -90,7 +131,48 @@ export class App {
     const checked = check({ sums, level: this.level });
     if (!checked.ok) return checked;
     this.showChecked(checkHomework(sums, this.level), sums);
-    return this.say(checked.tellVisitor, { ok: true, right: checked.right, wrong: checked.wrong });
+    this.marked = this.say(checked.tellVisitor, { ok: true, right: checked.right, wrong: checked.wrong });
+    return this.marked;
+  }
+
+  // A new chat message. The page marks any sum in it at once, before the AI has read it.
+  hear(text) {
+    this.said = [];
+    this.asked = text;
+    this.marked = null;
+    this.practised = null;
+    const sums = wantsAnswer(text) ? findProblem(text) : "";
+    if (sums) this.mark(sums);
+    const topic = /practi[cs]|sheet|exercises/i.test(text) && topicIn(text);
+    if (!sums && topic) {
+      if (this.level === "pro") this.practised = this.practise(topic);
+      else this.said.push("That is a Pro topic. Press Pro, then ask me again.");
+    }
+    const idea = !sums && !topic && explainIdea(text, this.level);
+    if (idea) this.said.push(idea);
+  }
+
+  // The agent asks for marking. Small models sometimes make up sums of their own, so every
+  // number has to come from the visitor's message, and each message is marked once.
+  markForAgent(sums) {
+    if (this.marked) return this.marked;
+    // The agent may have added an answer of its own.
+    if (!sameNumbers(sums, this.asked)) sums = sums.split("\n").map((line) => line.split("=")[0]).join("\n");
+    if (!sameNumbers(sums, this.asked)) return { ok: false, reason: "That sum is not in the visitor's message.", next: "Stop calling tools. Ask the visitor to type the sum." };
+    return this.mark(sums);
+  }
+
+  // Make a sheet for the chat.
+  practise(focus, count) {
+    if (this.practised) return this.practised;
+    // Small models sometimes add a sheet that nobody asked for.
+    if (this.said.length && !/practi[cs]|sheet|exercise|quiz|more|another|make|sums/i.test(this.asked)) return { ok: false, reason: "The visitor did not ask for practice.", next: "Stop calling tools. Reply with one short, kind sentence. No numbers." };
+    // "Practice for that" means the mistake just found, even if a small model picks another.
+    const chosen = focus === "last_mistake" || (this.lastMistake && /\b(that|this|it|same)\b/i.test(this.asked)) ? this.lastMistake : focus;
+    if (!chosen) return { ok: false, reason: "I haven't found a mistake yet. Check a sum first, or tell me what you want to practise." };
+    const made = this.makeSheet(chosen, count);
+    if (!made.ok) return made;
+    return this.say(`I made ${made.sums.length} practice sums for you. Look for "Now you try" on this page.${made.tip ? ` Here is a tip. ${made.tip}` : ""}${this.level === "beginner" ? " Take your time. You can do it!" : ""}`, { ok: true });
   }
 
   // Keep the words the page's code said, and tell the agent that the visitor can see them.
@@ -102,7 +184,7 @@ export class App {
   static readRecord() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE)) || {};
-      return Object.fromEntries(Object.entries(saved).filter(([id, n]) => Object.hasOwn(MISTAKES, id) && Number.isInteger(n) && n > 0));
+      return Object.fromEntries(Object.entries(saved).filter(([id, n]) => isMistake(id) && Number.isInteger(n) && n > 0));
     } catch {
       return {};
     }
@@ -149,7 +231,7 @@ export class App {
     markNode.setAttribute("role", "img");
     markNode.setAttribute("aria-label", words[r.result]);
     const body = el("div", "result-body");
-    const line = el("p", "written", r.written || (r.given ? `${r.sum} = ${r.given}` : `${r.sum} = ${r.rightAnswer}`));
+    const line = el("p", "written", r.written || `${r.sum} ${r.link || "="} ${r.given || r.rightAnswer}`);
     body.append(line);
     if (r.reason) body.append(el("p", "", r.reason));
     if (r.result === "wrong") {
@@ -208,7 +290,7 @@ export class App {
     list.replaceChildren();
     for (const [i, s] of made.sums.entries()) {
       const row = el("li");
-      const label = el("label", "written", `${s.question} =`);
+      const label = el("label", "written", `${s.question} ${s.link || "="}`);
       const input = el("input");
       input.id = `answer-${i}`;
       input.autocomplete = "off";
@@ -227,16 +309,16 @@ export class App {
     for (const [i, row] of [...$("sheet").children].entries()) {
       const given = row.querySelector("input").value.trim();
       const out = row.querySelector(".sheet-mark");
-      const ok = given ? mark(parse(this.sheet.sums[i].question).sum, given) : null;
+      const ok = given ? markAnswer(this.sheet.sums[i].question, given) : null;
       if (ok) right++;
       out.className = `sheet-mark ${ok === null ? "" : ok ? "right" : "wrong"}`;
-      out.textContent = ok === null ? (given ? "Write a number" : "") : ok ? "✓ Right" : `Not yet. It is ${this.sheet.sums[i].answer}.`;
+      out.textContent = ok === null ? (given ? (this.sheet.pro ? "I can't read that" : "Write a number") : "") : ok ? "✓ Right" : `Not yet. It is ${this.sheet.sums[i].answer}.`;
     }
     $("sheet-score").textContent = right === this.sheet.sums.length ? "All right! Well done!" : `${right} out of ${this.sheet.sums.length} right. Keep going!`;
   }
 
   getRecord() {
-    const mistakes = Object.entries(this.record).sort((a, b) => b[1] - a[1]).map(([id, times]) => ({ id, name: MISTAKES[id].name, times }));
+    const mistakes = Object.entries(this.record).sort((a, b) => b[1] - a[1]).map(([id, times]) => ({ id, name: ALL_MISTAKES[id].name, times }));
     return { mistakes };
   }
 

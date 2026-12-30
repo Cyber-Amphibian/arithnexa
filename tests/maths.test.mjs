@@ -11,7 +11,8 @@ import { LEVELS } from "../js/levels.js";
 import { modelLabel } from "../runtime/model-label.js";
 import { CHECK, check } from "../js/tools.js";
 import { findProblem } from "../js/find.js";
-import { CANNOT_CHECK, keepChecked } from "../js/checked.js";
+import { CANNOT_CHECK, MIXED_UP, keepChecked } from "../js/checked.js";
+import { explainIdea } from "../js/ideas.js";
 import { DANGER_REPLY, PRIVATE_REPLY, SAD_REPLY, screen } from "../js/safe.js";
 
 const one = (line) => checkHomework(line).results[0];
@@ -164,10 +165,20 @@ test("the chat never changes the page's own marking", () => {
   assert.equal(keepChecked("Your answer was right all along!", [tellVisitor]), tellVisitor);
   const copied = `**Hello!** ${tellVisitor.replace(/\n+/g, "\n")} Shall we practise?`;
   assert.equal(keepChecked(copied, [tellVisitor]), copied);
-  assert.equal(keepChecked("Easy! 62 - 38 = 26.", []), CANNOT_CHECK);
+  assert.equal(keepChecked("Easy! 62 - 38 = 26.", []), MIXED_UP);
   assert.equal(keepChecked("It is x^3/3 + C.", [], "what is the integral of x squared?"), CANNOT_CHECK);
   assert.equal(keepChecked("I can't do that one.", [], "solve my riddle"), "I can't do that one.");
   assert.equal(keepChecked("A fraction is a part of a whole, such as $1/2$.", [], "what is a fraction?"), "A fraction is a part of a whole, such as 1/2.");
+});
+
+test("common ideas get checked words, and nothing false", () => {
+  for (const word of ["a fraction", "a percentage", "a decimal", "a remainder", "carrying", "borrowing", "multiplying", "dividing", "a quadratic equation", "a derivative", "an integral", "a matrix", "a logarithm", "a complex number", "the numerator", "the denominator"]) for (const level of EVERY_LEVEL) {
+    const said = explainIdea(`what is ${word}?`, level);
+    assert.ok(said, word);
+    assert.deepEqual(falseSums(said.replace(/log₂\(8\) = 3 /, "")).wrong, [], said);
+  }
+  assert.equal(explainIdea("what is 1/2 of 8", "pro"), "");
+  assert.equal(explainIdea("hello", "pro"), "");
 });
 
 test("classic wrong answers get the right reason", () => {

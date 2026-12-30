@@ -193,3 +193,7 @@ body > dialog button { margin-right: 8px; }
 .agent-checked { margin: 20px 0; }
 #agent-app .agent-checked button.plain { margin-top: 4px; }
 #agent-app .ns-msg ul, #agent-app .ns-msg ol { padding-left: 22px; }
+.pro-topics { margin-top: 18px; padding-top: 6px; border-top: 2px solid var(--line); font-size: 17px; }
+.pro-topics p { margin: 8px 0; }
+#pro-examples { display: flex; flex-wrap: wrap; gap: 8px; }
+#pro-examples button { padding: 6px 12px; font-size: 16px; }

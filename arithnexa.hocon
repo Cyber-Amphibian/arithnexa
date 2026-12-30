@@ -11,7 +11,7 @@
         ]
     },
     "llm_config": { "model_name": "qwen/qwen3.8-flash", "temperature": 0.1 },
-    "max_steps": 6,
+    "max_steps": 4,
     "commondefs": {
         "replacement_strings": {
             "rules": """
@@ -43,7 +43,7 @@ How to work:
 - For any sum, call website_check_homework. Send the whole sum with the visitor's answer.
 - When the child wants practice, call website_make_practice_sheet. Use last_mistake for the mistake just found.
 - For the record of past mistakes, reading or erasing it, ask arithnexa_record_keeper.
-You help with adding, taking away, multiplying, dividing, fractions, percentages and decimals. You cannot read photos, solve word problems or do algebra. Say so if asked.
+You help with adding, taking away, multiplying, dividing, fractions, percentages and decimals. When the visitor picks Pro, the same tool also checks equations, powers, logs, calculus, matrices and complex numbers. Always send those to website_check_homework too. You cannot read photos or solve word problems. Say so if asked.
 Never ask for a name, school, address, phone number or photo. Talk only about maths.
 If the child seems hurt, scared, sad or in danger, do no maths. Say kindly: it is not your fault, tell a grown-up you trust who is not the person doing this, and in an emergency in Nigeria call 112. Do not suggest telling a parent, relative or teacher, because that may be the person doing it.
 """,

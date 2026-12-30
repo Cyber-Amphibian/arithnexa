@@ -1,6 +1,6 @@
 // The two reads any agent site may use. They hold no personal data and need no page.
 import { sheet } from "../js/practice.js";
-import { CHECK_FOR_SITES, SHEET_SCHEMA, check } from "../js/tools.js";
+import { CHECK_FOR_SITES, SHEET_FOR_SITES, check } from "../js/tools.js";
 
 const EVERY_SITE = ["*"];
 
@@ -12,7 +12,7 @@ export function registerActions(actions) {
     effect: "read",
     availability: "bridge",
     callerOrigins: EVERY_SITE,
-    inputSchema: SHEET_SCHEMA,
+    inputSchema: SHEET_FOR_SITES,
     execute: ({ focus, count }) => sheet(focus, count),
   });
 }

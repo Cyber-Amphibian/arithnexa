@@ -34,6 +34,11 @@
 2/3 of 24 = 16
 20% of 60 = 3</textarea>
       <button type="submit">Check my work</button>
+      <div id="pro-topics" class="pro-topics" hidden>
+        <p><strong>Pro topics.</strong> Press one to see an example. Write your answer after = or →, or leave it out to see the working.</p>
+        <div id="pro-examples"></div>
+        <p>Code solves and checks every one of these exactly. It can't check word problems, proofs, graphs or topics that are not listed. It will say so, and never guess.</p>
+      </div>
     </form>
     <div class="marked">
       <p id="score" class="score" role="status">Try it! Press "Check my work" to check these five sums.</p>
@@ -45,7 +50,7 @@
     <h2>Now you try</h2>
     <p>Pick what you want to get better at. I'll make sums for it.</p>
     <form id="sheet-form" class="row">
-      <label>I want to practise <select id="focus"><optgroup id="focus-mistakes" label="Fix a mistake"></optgroup><optgroup id="focus-skills" label="Practise a skill"></optgroup></select></label>
+      <label>I want to practise <select id="focus"><optgroup id="focus-mistakes" label="Fix a mistake"></optgroup><optgroup id="focus-skills" label="Practise a skill"></optgroup><optgroup id="focus-pro" label="Pro topics"></optgroup><optgroup id="focus-pro-mistakes" label="Fix a Pro mistake"></optgroup></select></label>
       <label>How many sums? <select id="count"><option>6</option><option>9</option><option>12</option></select></label>
       <button type="submit">Make my sums</button>
     </form>

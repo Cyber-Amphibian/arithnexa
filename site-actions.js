@@ -8,20 +8,14 @@ PAGE_SHEET.properties.focus.enum.unshift("last_mistake");
 PAGE_SHEET.properties.focus.description = "last_mistake for the mistake just found. Otherwise a mistake or a skill, such as forgot_carry, multiply or percent.";
 
 export function registerActions(actions) {
-  actions.register({ ...CHECK, execute: ({ sums }) => App.page.mark(sums) });
+  actions.register({ ...CHECK, execute: ({ sums }) => App.page.markForAgent(sums) });
   actions.register({
     name: "make_practice_sheet",
     description: "Put a new practice sheet on the page, replacing the last one. Call it only when the visitor asks for practice. For a mistake, every sum is one where that mistake gives a wrong answer.",
     effect: "write",
     inputSchema: PAGE_SHEET,
     execute({ focus, count }) {
-      // "Practice for that" means the mistake just found, even if a small model picks another.
-      const thatOne = App.page.lastMistake && /\b(that|this|it|same)\b/i.test(App.page.asked);
-      const chosen = focus === "last_mistake" || thatOne ? App.page.lastMistake : focus;
-      if (!chosen) return { ok: false, reason: "I haven't found a mistake yet. Check a sum first, or tell me what you want to practise." };
-      const made = App.page.makeSheet(chosen, count);
-      if (!made.ok) return made;
-      return App.page.say(`I made ${made.sums.length} practice sums for you. Look for "Now you try" on this page.${made.tip ? ` Here is a tip. ${made.tip}` : ""}${App.page.level === "beginner" ? " Take your time. You can do it!" : ""}`, { ok: true });
+      return App.page.practise(focus, count);
     },
   });
   actions.register({
