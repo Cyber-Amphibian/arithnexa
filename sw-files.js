@@ -1,5 +1,5 @@
 // Written by make-offline-list.mjs. Do not edit.
-self.VERSION = "dd4c74fe5314";
+self.VERSION = "79a8dc94825d";
 self.FILES = [
  "./",
  "agent-manifest.json",
@@ -8,7 +8,6 @@ self.FILES = [
  "fonts/fredoka.woff2",
  "fonts/nunito.woff2",
  "icon.svg",
- "index.html",
  "js/app.js",
  "js/homework.js",
  "js/mistakes.js",

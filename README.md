@@ -1,6 +1,6 @@
 # Nedra Maths
 
-**Don't just mark it wrong. Find out why.**
+**Don't just mark it wrong. Find out why.** Live at https://maths.nefoxion.tech
 
 A free, open-source maths homework checker for parents, teachers and children aged 9 to 13. Write the sums with the child's answers. It marks them, names the likely mistake behind each wrong answer, and makes practice where that mistake always shows.
 
@@ -21,7 +21,7 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 | `nedra_maths_tutor` | Talks to the visitor | `check_homework`, `make_practice_sheet`, `nedra_record_keeper` |
 | `nedra_record_keeper` | Looks after the record of mistakes. Erasing asks the visitor first | `get_mistake_record`, `erase_mistake_record` |
 
-The network is `nedra_maths.hocon`, published as `nedra_maths.network.json`. To call it from another agent site, add this site's address followed by `nedra_maths` to an agent's `tools`.
+The network is `nedra_maths.hocon`, published as `nedra_maths.network.json`. To call it from another agent site, add `https://maths.nefoxion.tech/nedra_maths` to an agent's `tools`.
 
 ## Run it
 

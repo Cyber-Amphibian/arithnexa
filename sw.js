@@ -12,5 +12,5 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
-  e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()));
+  e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request.mode === "navigate" && !url.pathname.includes("/bridge/") ? "./" : e.request, { ignoreSearch: true })) || Response.error()));
 });
