@@ -34,5 +34,5 @@ $("use-local").addEventListener("click", useThisComputer);
 addEventListener("online", showConnection);
 addEventListener("offline", showConnection);
 showConnection();
-$("network-url").textContent = new URL("nedra_maths", document.baseURI).href.replace(/index\.html$/, "");
+$("network-url").textContent = new URL("arithnexa", document.baseURI).href.replace(/index\.html$/, "");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.error("Offline copy not saved", e));

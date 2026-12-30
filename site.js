@@ -15,7 +15,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Hello, I'm Nedra. Give me a sum with an answer, such as 47 × 6 = 242, and I'll show you what went wrong.";
+  static GREETING = "Hello, I'm Arithnexa. Give me a sum with an answer, such as 47 × 6 = 242, and I'll show you what went wrong.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

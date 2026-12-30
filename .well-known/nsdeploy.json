@@ -2,13 +2,13 @@
   "protocol": "nsdeploy-link/v1",
   "exports": [
     {
-      "network": "nedra_maths",
-      "front_man": "nedra_maths_tutor",
+      "network": "arithnexa",
+      "front_man": "arithnexa_tutor",
       "aliases": [
-        "nedra_maths",
-        "nedra_maths_tutor"
+        "arithnexa",
+        "arithnexa_tutor"
       ],
-      "url": "nedra_maths"
+      "url": "arithnexa"
     }
   ],
   "imports": [],

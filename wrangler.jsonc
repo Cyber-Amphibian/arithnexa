@@ -1,0 +1,6 @@
+{
+  // Lets Cloudflare Workers serve this folder as a plain website. Cloudflare Pages does not need it.
+  "name": "arithnexa",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}

@@ -1,10 +1,11 @@
 // Written by make-offline-list.mjs. Do not edit.
-self.VERSION = "79a8dc94825d";
+self.VERSION = "56602dbd9901";
 self.FILES = [
  "./",
  "agent-manifest.json",
  "agent-mcp.json",
  "app.webmanifest",
+ "arithnexa.network.json",
  "fonts/fredoka.woff2",
  "fonts/nunito.woff2",
  "icon.svg",
@@ -17,7 +18,6 @@ self.FILES = [
  "js/sums.js",
  "js/tools.js",
  "links.json",
- "nedra_maths.network.json",
  "runtime/action-bridge.js",
  "runtime/action-transport.js",
  "runtime/actions.js",

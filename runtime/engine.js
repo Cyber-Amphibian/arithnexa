@@ -611,7 +611,7 @@ export class Engine {
       maxCallsPerPeer: 1,
       agentCalls: 0,
       maxAgentCalls: 24,
-      // Nedra Maths: a model on the visitor's own computer is slower, so it gets longer.
+      // Arithnexa: a model on the visitor's own computer is slower, so it gets longer.
       deadline: Date.now() + (/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(getLocalRouter()) ? 300_000 : 90_000),
     };
     // The message's model calls, here and in partner networks, stop at its deadline.

@@ -1,7 +1,7 @@
 {
   "protocol": "nsdeploy-agent-mcp/v1",
-  "network": "nedra_maths",
-  "front_man": "nedra_maths_tutor",
+  "network": "arithnexa",
+  "front_man": "arithnexa_tutor",
   "available": false,
   "reason": "This is a static bundle; a public MCP facade requires an application host."
 }

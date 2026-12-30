@@ -1,7 +1,7 @@
 # Lets other agent sites read the public files on hosts that use this file, such as Cloudflare Pages.
 /agent-manifest.json
   Access-Control-Allow-Origin: *
-/nedra_maths.network.json
+/arithnexa.network.json
   Access-Control-Allow-Origin: *
 /links.json
   Access-Control-Allow-Origin: *

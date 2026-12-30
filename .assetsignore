@@ -1,0 +1,8 @@
+.git
+.gitignore
+.wrangler
+node_modules
+wrangler.jsonc
+build.sh
+make-offline-list.mjs
+tests

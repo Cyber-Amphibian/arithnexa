@@ -5,7 +5,7 @@ import { MISTAKES } from "./mistakes.js";
 import { SKILLS, sheet } from "./practice.js";
 import { mark, parse } from "./sums.js";
 
-const STORE = "nedra-maths-mistakes-v1";
+const STORE = "arithnexa-mistakes-v1";
 const $ = (id) => document.getElementById(id);
 
 function el(tag, className, text) {

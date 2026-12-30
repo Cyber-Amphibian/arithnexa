@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'">
-<title>Nedra Maths: find out why the answer is wrong</title>
+<title>Arithnexa: find out why the answer is wrong</title>
 <meta name="description" content="A free, open-source maths homework checker that names the likely mistake and makes practice for it. Works offline.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="app.webmanifest">
@@ -15,15 +15,15 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#homework-section"><img src="icon.svg" alt="" width="36" height="36">Nedra Maths</a>
-  <nav aria-label="Page"><a href="#practice">Practice</a><a href="#assistant">Ask Nedra</a><a href="#sites">For other sites</a></nav>
+  <a class="brand" href="#homework-section"><img src="icon.svg" alt="" width="36" height="36">Arithnexa</a>
+  <nav aria-label="Page"><a href="#practice">Practice</a><a href="#assistant">Ask Arithnexa</a><a href="#sites">For other sites</a></nav>
   <p id="connection" class="connection" role="status">Online</p>
 </header>
 <main>
   <section id="homework-section" class="book">
     <div class="intro">
       <h1>Don't just mark it wrong. Find out why.</h1>
-      <p>Write the sums with the child's answers. Nedra Maths marks them, names the likely mistake and makes practice for it.</p>
+      <p>Write the sums with the child's answers. Arithnexa marks them, names the likely mistake and makes practice for it.</p>
     </div>
     <form id="check-form">
       <label for="homework">Homework, one sum on each line</label>
@@ -63,8 +63,8 @@
   </section>
 
   <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-    <h2 id="assistant-heading">Ask Nedra</h2>
-    <p>Ask in your own words. Nedra explains, but the code on this page does all the marking.</p>
+    <h2 id="assistant-heading">Ask Arithnexa</h2>
+    <p>Ask in your own words. The AI explains, but the code on this page does all the marking.</p>
     <div class="local">
       <div><strong>Use it with no internet.</strong> If Nedra Mini, or another model, is running on this computer, your messages never leave it.</div>
       <button id="use-local" type="button">Use Nedra on this computer</button>
@@ -82,7 +82,7 @@
 
   <section id="sites">
     <h2>Let your site's agent use it</h2>
-    <p>Any open agentic website can ask Nedra Maths to mark sums or make practice. Two tools are shared with every site: <code>check_homework</code> and <code>make_practice_sheet</code>. Both only read, and neither needs a name or an account.</p>
+    <p>Any open agentic website can ask Arithnexa to mark sums or make practice. Two tools are shared with every site: <code>check_homework</code> and <code>make_practice_sheet</code>. Both only read, and neither needs a name or an account.</p>
     <p>Add this address to your agent's tools: <code id="network-url"></code></p>
   </section>
 </main>

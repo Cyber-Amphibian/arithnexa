@@ -1,6 +1,6 @@
 # Browser runtime
 
-Nedra Maths changes two things from the agentify-website copy: in `engine.js`, a message that
+Arithnexa changes two things from the agentify-website copy: in `engine.js`, a message that
 runs on a model on the visitor's own computer gets 300 seconds instead of 90, and the
 out-of-time message in `runner.js` no longer names a number.
 

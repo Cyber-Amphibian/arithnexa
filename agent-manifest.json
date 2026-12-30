@@ -1,10 +1,10 @@
 {
-  "brand": "Nedra Maths",
+  "brand": "Arithnexa",
   "networks": [
     {
-      "name": "nedra_maths",
-      "front_man": "nedra_maths_tutor",
-      "hocon": "./nedra_maths.network.json",
+      "name": "arithnexa",
+      "front_man": "arithnexa_tutor",
+      "hocon": "./arithnexa.network.json",
       "description": "Paste a sum and I'll say what went wrong and why.",
       "tags": [
         "education",
@@ -32,8 +32,8 @@
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "nedra_maths",
-    "front_man": "nedra_maths_tutor",
+    "network": "arithnexa",
+    "front_man": "arithnexa_tutor",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
@@ -44,13 +44,13 @@
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "nedra_maths",
-        "front_man": "nedra_maths_tutor",
+        "network": "arithnexa",
+        "front_man": "arithnexa_tutor",
         "aliases": [
-          "nedra_maths",
-          "nedra_maths_tutor"
+          "arithnexa",
+          "arithnexa_tutor"
         ],
-        "url": "nedra_maths"
+        "url": "arithnexa"
       }
     ],
     "imports": [],
