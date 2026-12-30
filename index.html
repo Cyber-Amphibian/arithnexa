@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Nedra Maths: find out why the answer is wrong</title>
+<meta name="description" content="A free, open-source maths homework checker that names the likely mistake and makes practice for it. Works offline.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/offline.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#homework-section"><img src="icon.svg" alt="" width="36" height="36">Nedra Maths</a>
+  <nav aria-label="Page"><a href="#practice">Practice</a><a href="#assistant">Ask Nedra</a><a href="#sites">For other sites</a></nav>
+  <p id="connection" class="connection" role="status">Online</p>
+</header>
+<main>
+  <section id="homework-section" class="book">
+    <div class="intro">
+      <h1>Don't just mark it wrong. Find out why.</h1>
+      <p>Write the sums with the child's answers. Nedra Maths marks them, names the likely mistake and makes practice for it.</p>
+    </div>
+    <form id="check-form">
+      <label for="homework">Homework, one sum on each line</label>
+      <textarea id="homework" rows="6" spellcheck="false">47 × 6 = 242
+62 - 38 = 36
+1/5 + 2/5 = 3/10
+2/3 of 24 = 16
+20% of 60 = 3</textarea>
+      <button type="submit">Mark it</button>
+    </form>
+    <div class="marked">
+      <p id="score" class="score" role="status">Press "Mark it" to try these five.</p>
+      <ul id="results"></ul>
+    </div>
+  </section>
+
+  <section id="practice">
+    <h2>Practise the exact mistake</h2>
+    <p>Pick a mistake and every sum on the sheet will catch it.</p>
+    <form id="sheet-form" class="row">
+      <label>Practise <select id="focus"><optgroup id="focus-mistakes" label="A mistake"></optgroup><optgroup id="focus-skills" label="A skill"></optgroup></select></label>
+      <label>Sums <select id="count"><option>6</option><option>9</option><option>12</option></select></label>
+      <button type="submit">Make a sheet</button>
+    </form>
+    <div id="sheet-box" class="paper" hidden>
+      <h3 id="sheet-title"></h3>
+      <p id="sheet-tip" class="tip"></p>
+      <ol id="sheet"></ol>
+      <p id="sheet-score" class="score" role="status"></p>
+      <div class="row"><button id="mark-sheet" type="button">Mark the sheet</button><button id="print-sheet" class="plain" type="button">Print it</button></div>
+      <details id="answers-box"><summary>Answers for the teacher or parent</summary><p id="sheet-answers"></p></details>
+    </div>
+    <h3>Mistakes seen on this device</h3>
+    <p id="record-empty">None yet. Mark some homework and they will show here.</p>
+    <ul id="record"></ul>
+    <button id="erase" class="plain" type="button" hidden>Erase the record</button>
+  </section>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask Nedra</h2>
+    <p>Ask in your own words. Nedra explains, but the code on this page does all the marking.</p>
+    <div class="local">
+      <div><strong>Use it with no internet.</strong> If Nedra Mini, or another model, is running on this computer, your messages never leave it.</div>
+      <button id="use-local" type="button">Use Nedra on this computer</button>
+      <p id="local-status" role="status"></p>
+    </div>
+    <p class="assistant-note">With an online AI provider, your messages and the sums go to the provider you choose below. Don't type names or other private details. Nothing is erased until you say yes.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, it could not load. The rest of the page still works.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+      <div id="agent-checked" class="agent-checked" hidden><h3>Marked by the page's code</h3><ul id="agent-results"></ul></div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+
+  <section id="sites">
+    <h2>Let your site's agent use it</h2>
+    <p>Any open agentic website can ask Nedra Maths to mark sums or make practice. Two tools are shared with every site: <code>check_homework</code> and <code>make_practice_sheet</code>. Both only read, and neither needs a name or an account.</p>
+    <p>Add this address to your agent's tools: <code id="network-url"></code></p>
+  </section>
+</main>
+<footer><p>Free and open source, by <a href="https://nefoxion.tech">Nefoxion Technologies</a>, Lagos. A named mistake is a likely reason, not a certain one.</p></footer>
+</body>
+</html>

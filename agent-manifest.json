@@ -1,0 +1,80 @@
+{
+  "brand": "Nedra Maths",
+  "networks": [
+    {
+      "name": "nedra_maths",
+      "front_man": "nedra_maths_tutor",
+      "hocon": "./nedra_maths.network.json",
+      "description": "Paste a sum and I'll say what went wrong and why.",
+      "tags": [
+        "education",
+        "maths",
+        "offline"
+      ],
+      "sample_queries": [
+        "My child wrote 47 × 6 = 242. What went wrong?",
+        "Check these: 62 - 38 = 36 and 1/5 + 2/5 = 3/10",
+        "Make a practice sheet for forgetting to carry",
+        "Erase my record of mistakes"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "nedra_maths",
+    "front_man": "nedra_maths_tutor",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d4f91"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "nedra_maths",
+        "front_man": "nedra_maths_tutor",
+        "aliases": [
+          "nedra_maths",
+          "nedra_maths_tutor"
+        ],
+        "url": "nedra_maths"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_homework",
+      "make_practice_sheet",
+      "get_mistake_record",
+      "erase_mistake_record"
+    ]
+  }
+}
