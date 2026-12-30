@@ -197,3 +197,5 @@ body > dialog button { margin-right: 8px; }
 .pro-topics p { margin: 8px 0; }
 #pro-examples { display: flex; flex-wrap: wrap; gap: 8px; }
 #pro-examples button { padding: 6px 12px; font-size: 16px; }
+.nearly .mark, .nearly .correction { color: #8a5a00; }
+.nearly .written { text-decoration-color: #c98a12; }

@@ -110,12 +110,12 @@ function single(text, x, given) {
   if (!top) no(all.size ? "No value works. The two sides are never equal." : "Every value works. The two sides are always equal.");
   if (top > 2) no(`I can only check equations up to ${x}².`);
   const base = { sum: pretty(text), link: "→", given };
-  return top === 1 ? { ...base, ...linear(l, r, x) } : { ...base, ...quadratic(l, r, all, x) };
+  return top === 1 ? { ...base, ...linear(l, r, x, text) } : { ...base, ...quadratic(l, r, all, x) };
 }
 const of = (m, k) => m.get(`p:${k}`) || ZERO;
 const strip = (text, x) => text.replace(new RegExp(`^\\s*${x}\\s*=\\s*`, "i"), "");
 
-function linear(l, r, x) {
+function linear(l, r, x, text) {
   if (Math.max(...[...l.keys(), ...r.keys()].map(power)) > 1) {
     const all = plus(l, r, -1);
     [l, r] = [term("p:1", of(all, 1)), term("p:0", neg(of(all, 0)))];
@@ -124,7 +124,11 @@ function linear(l, r, x) {
   const [k, m] = [sub(a, c), sub(d, b)];
   const v = div(m, k);
   const line1 = `${show(term("p:1", k), x)} = ${str(m)}`;
-  const steps = [`Collect the terms: ${show(l, x)} = ${show(r, x)}.`, `Put the ${x} terms on the left and the numbers on the right: ${line1}.`];
+  const steps = [];
+  // Leave out a step that would only repeat the question.
+  const flat = (t) => normal(t).replace(/[\s*]/g, "");
+  if (flat(`${termsText(l, x)}=${termsText(r, x)}`) !== flat(text)) steps.push(`Collect the terms: ${show(l, x)} = ${show(r, x)}.`);
+  if (!isZero(b) || !isZero(c)) steps.push(`Put the ${x} terms on the left and the numbers on the right: ${line1}.`);
   if (!eq(k, ONE)) steps.push(`Divide both sides by ${str(k)}: ${x} = ${str(v)}.`);
   steps.push(`Check with ${x} = ${str(v)}: both sides are ${str(add(mul(a, v), b))}.`);
   const slips = [];
@@ -684,6 +688,8 @@ export function likely(problem, answer) {
   return problem.slips.filter((s) => (s.fits ? s.fits(got) : problem.same(got, s.val)) && !seen.has(s.id) && seen.add(s.id))
     .map((s) => ({ id: s.id, name: SLIPS[s.id][1], why: s.why, tip: "" }));
 }
+// Answers that are right as far as they go, and what is missing from them.
+export const NEARLY = { one_root: "one solution is missing", missing_c: "the + C is missing" };
 // Whether this slip would be caught by this question.
 export const catches = (problem, id) => problem.slips.some((s) => s.id === id && attempt(() => !(s.fits ? false : same2(problem, s.val)), true));
 function same2(problem, val) {

@@ -1,5 +1,5 @@
 // Checks a list of sums. The page, the assistant and other agent sites all call this.
-import { CantCheck, likely, solve } from "./advanced.js";
+import { CantCheck, NEARLY, likely, solve } from "./advanced.js";
 import { diagnose, explain } from "./mistakes.js";
 import { DANGER_REPLY, inDanger } from "./safe.js";
 import { answer, mark, parse, steps } from "./sums.js";
@@ -69,5 +69,8 @@ function checkPro(line, level, error) {
   if (!given) return { ...out, result: "solved" };
   const ok = problem.mark(given);
   if (ok === null) return unreadable(`I can't read that answer. The question itself comes to: ${rightAnswer}.`);
-  return ok ? { ...out, given, result: "right" } : { ...out, given, result: "wrong", likelyMistakes: likely(problem, given) };
+  if (ok) return { ...out, given, result: "right" };
+  const likelyMistakes = likely(problem, given);
+  const nearly = NEARLY[likelyMistakes[0]?.id];
+  return { ...out, given, result: "wrong", likelyMistakes, ...(nearly ? { nearly } : {}) };
 }

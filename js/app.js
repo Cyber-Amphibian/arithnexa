@@ -216,7 +216,8 @@ export class App {
     }
     const total = checked.right + checked.wrong;
     const cheer = !total ? "" : checked.right === total ? (child ? "All right! Well done!" : "All right.") : `${checked.right} out of ${total} right.${child ? " Let's look at the others together." : ""}`;
-    $("score").textContent = [cheer, checked.solved ? `${checked.solved} worked out for you.` : "", checked.unreadable ? `${checked.unreadable} I couldn't read.` : ""].filter(Boolean).join(" ");
+    const nearly = checked.results.filter((r) => r.nearly).length;
+    $("score").textContent = [cheer, nearly ? `${nearly} nearly right.` : "", checked.solved ? `${checked.solved} worked out for you.` : "", checked.unreadable ? `${checked.unreadable} I couldn't read.` : ""].filter(Boolean).join(" ");
     for (const r of checked.results) list.append(this.resultRow(r));
     // Open the steps of the first wrong sum, so a child sees that they are there.
     const first = list.querySelector(".wrong details");
@@ -225,21 +226,21 @@ export class App {
 
   resultRow(r) {
     const child = this.level === "beginner";
-    const row = el("li", `result ${r.result}`);
+    const row = el("li", `result ${r.result}${r.nearly ? " nearly" : ""}`);
     const words = { right: "Right", wrong: "Not right yet", solved: "Worked out", unreadable: "Not read" };
-    const markNode = el("span", "mark", { right: "✓", wrong: "✗", solved: "=", unreadable: "?" }[r.result]);
+    const markNode = el("span", "mark", r.nearly ? "~" : { right: "✓", wrong: "✗", solved: "=", unreadable: "?" }[r.result]);
     markNode.setAttribute("role", "img");
-    markNode.setAttribute("aria-label", words[r.result]);
+    markNode.setAttribute("aria-label", r.nearly ? "Nearly right" : words[r.result]);
     const body = el("div", "result-body");
     const line = el("p", "written", r.written || `${r.sum} ${r.link || "="} ${r.given || r.rightAnswer}`);
     body.append(line);
     if (r.reason) body.append(el("p", "", r.reason));
     if (r.result === "wrong") {
-      body.append(el("p", "correction", `${child ? "Not yet. The" : "The"} right answer is ${r.rightAnswer}.`));
+      body.append(el("p", "correction", r.nearly ? `Nearly: ${r.nearly}. The full answer is ${r.rightAnswer}.` : `${child ? "Not yet. The" : "The"} right answer is ${r.rightAnswer}.`));
       const m = r.likelyMistakes[0];
       if (m) {
         const why = el("p");
-        why.append(el("strong", "", child ? "What I think happened: " : "Likely reason: "), m.why);
+        why.append(...(r.nearly ? [] : [el("strong", "", child ? "What I think happened: " : "Likely reason: ")]), m.why);
         body.append(why);
         if (m.tip) body.append(el("p", "tip", `Tip: ${m.tip}`));
         if (r.likelyMistakes[1]) body.append(el("p", "maybe", `Or maybe this happened: ${r.likelyMistakes[1].name.toLowerCase()}.`));

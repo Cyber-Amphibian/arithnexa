@@ -85,6 +85,17 @@ test("known questions, right and wrong", () => {
   for (const line of ["2^60 = 1152921504606846977", "1/3 + 1/3 + 1/3 = 0.99", "3x = 1 → x = 0.3", "x^2 - 2x - 1 = 0 → 2.42 or -0.41", "x^2 - 2x - 1 = 0 → 2.41 or 0.41", "2x = 1 → 0.51", "log2(5) = 2.33", "x^2 = 9 → 3 or -3 or 0"]) assert.equal(pro(line).result, "wrong", line);
 });
 
+test("an incomplete answer is nearly right, and no step repeats the question", () => {
+  for (const line of ["x² - 5x + 6 = 0 → x = 2", "∫ x^2 dx = x^3/3"]) assert.match(pro(line).nearly, /missing/, line);
+  for (const line of ["x² - 5x + 6 = 0 → x = 4", "∫ x^2 dx = x^3", "2x + 3 = 11 → x = 7"]) assert.equal(pro(line).nearly, undefined, line);
+  const said = check({ sums: "x² - 5x + 6 = 0 → x = 2", level: "pro" });
+  assert.match(said.tellVisitor, /nearly right: one solution is missing\. The full answer is x = 2 or x = 3\./);
+  assert.equal(said.right, 0);
+  assert.match(solve("3x + 5 = 20").steps[0], /^Put the x terms/);
+  assert.match(solve("4x = 12").steps[0], /^Divide both sides by 4/);
+  assert.match(solve("3(x - 2) = 2x + 5").steps[0], /^Collect/);
+});
+
 test("a question that code can't check, or that has two readings, is never answered", () => {
   for (const line of ["x^3 - x = 0", "x^2 - 5x + 6", "tan(x) = 1", "d/dx (x sin(x))", "d/dx tan(x)", "d/dx sin(x^2)", "∫ x e^x dx", "∫ ln(x) dx", "∫ 1/x^2 dx from -1 to 1", "1/2x = 3", "6/2(1+2) = 9", "27^2/3 = 9", "d/dx x^1/2", "x2 = 9", "e^x = 5", "sin(x) = 1", "1/x = 2", "x^2/x = 0", "√2 + 1", "(-8)^(1/2)", "0^0", "5 ÷ 0", "2 + 3 ÷ 0", "[1 2; 2 4]^-1", "[1 2; 3 4] × [1 2 3]", "det [1 2 3; 4 5 6]", "x + y = 5", "x + y = 2, 2x + 2y = 4", "x + y + z = 1", "x = x", "x = x + 1", "log2(-8)", "log2(0)", "prove that x = x", "factorise x^2 - 1", "hello", "a cat", "10^(10^10)", "9^999", "3x^2 dx", "|x| = 3", "2 > 1", "xy = 6"]) {
     const r = pro(line);

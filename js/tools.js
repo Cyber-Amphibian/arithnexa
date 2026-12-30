@@ -55,6 +55,7 @@ function sentence(r, brief, level) {
   if (r.result === "solved") return brief ? `${r.sum} ${link} ${r.rightAnswer}.` : r.link ? `${r.sum} ${link} ${r.rightAnswer}.\n\n${steps}` : steps;
   if (r.result === "right") return `${r.sum} ${link} ${r.given} is right.${child ? " Well done!" : ""}`;
   const why = r.likelyMistakes[0]?.why;
+  if (r.nearly) return `${r.sum} ${link} ${r.given} is nearly right: ${r.nearly}. The full answer is ${r.rightAnswer}.${brief ? "" : `\n\n${why}\n\n${steps}`}`;
   if (brief) return `${r.sum} ${link} ${r.given} is not right yet. The right answer is ${r.rightAnswer}.${why ? ` ${why}` : ""}`;
   if (!child) return `${r.sum} ${link} ${r.given} is not right. The right answer is ${r.rightAnswer}.${why ? `\n\nLikely reason: ${why}` : ""}\n\n${steps}`;
   return `${r.sum} = ${r.given} is not right yet, but that's okay. We learn from mistakes!${why ? `\n\nHere is what I think happened. ${why}` : ""}\n\n${steps}`;
