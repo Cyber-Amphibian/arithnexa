@@ -4,7 +4,7 @@ import test from "node:test";
 import { SLIPS, catches, likely, solve } from "../js/advanced.js";
 import { cannotCheck, keepChecked } from "../js/checked.js";
 import { findProblem, sameNumbers } from "../js/find.js";
-import { checkHomework, markAnswer, splitSums } from "../js/homework.js";
+import { checkAnswer, checkHomework, scoreLine, splitSums } from "../js/homework.js";
 import { MISTAKES } from "../js/mistakes.js";
 import { PRO_SKILLS, SKILLS, rng, sheet } from "../js/practice.js";
 import { check } from "../js/tools.js";
@@ -96,6 +96,29 @@ test("an incomplete answer is nearly right, and no step repeats the question", (
   assert.match(solve("3(x - 2) = 2x + 5").steps[0], /^Collect/);
 });
 
+test("a practice answer gets the likely reason and the steps", () => {
+  const r = checkAnswer("269 + 269", "528");
+  assert.equal(r.likelyMistakes[0].id, "forgot_carry");
+  assert.ok(r.steps.length > 1);
+  assert.notDeepEqual(checkAnswer("269 + 269", "528", "medium").steps, r.steps);
+  assert.deepEqual(checkAnswer("269 + 269", "620").likelyMistakes, []);
+  assert.equal(checkAnswer("269 + 269", "538").result, "right");
+  assert.equal(checkAnswer("269 + 269", "lots").result, "unreadable");
+  assert.equal(checkAnswer("4x = 12", "x = 8", "pro").likelyMistakes[0].id, "eq_took_away");
+});
+
+test("the score line fits the number of sums and says what was not checked", () => {
+  const known = [
+    ["58 + 37 = 85", "beginner", "Not right yet. Let's look at it together."], ["58 + 37 = 95", "beginner", "All right! Well done!"], ["58 + 37 = 85", "pro", "Not right yet."],
+    ["58 + 37 = 85\n1 + 1 = 2", "beginner", "1 out of 2 right. Let's look at the other one together."], ["58 + 37 = 85\n1 + 1 = 3", "beginner", "0 out of 2 right. Let's look at them together."],
+    ["58 + 37 = 85\n1 + 1 = 3\n1 + 1 = 2", "beginner", "1 out of 3 right. Let's look at the others together."], ["58 + 37", "beginner", "1 worked out for you."],
+    ["d/dx (x sin(x))", "pro", "1 I can't check yet."], ["d/dx (x^2)", "beginner", "1 for the Pro level."], ["hello", "beginner", "1 I couldn't read."], ["4 + 4 = eight", "pro", "1 I couldn't read."],
+    ["x² - 5x + 6 = 0 → x = 2", "pro", "Nearly right."], ["x² - 5x + 6 = 0 → x = 2\n1 + 1 = 2", "pro", "1 out of 2 right. 1 nearly right."],
+  ];
+  for (const [text, level, line] of known) assert.equal(scoreLine(checkHomework(text, level), level), line, text);
+  assert.match(check({ sums: "d/dx (x sin(x))", level: "pro" }).tellVisitor, /^I can't check "d\/dx \(x sin\(x\)\)"\./);
+});
+
 test("a question that code can't check, or that has two readings, is never answered", () => {
   for (const line of ["x^3 - x = 0", "x^2 - 5x + 6", "tan(x) = 1", "d/dx (x sin(x))", "d/dx tan(x)", "d/dx sin(x^2)", "∫ x e^x dx", "∫ ln(x) dx", "∫ 1/x^2 dx from -1 to 1", "1/2x = 3", "6/2(1+2) = 9", "27^2/3 = 9", "d/dx x^1/2", "x2 = 9", "e^x = 5", "sin(x) = 1", "1/x = 2", "x^2/x = 0", "√2 + 1", "(-8)^(1/2)", "0^0", "5 ÷ 0", "2 + 3 ÷ 0", "[1 2; 2 4]^-1", "[1 2; 3 4] × [1 2 3]", "det [1 2 3; 4 5 6]", "x + y = 5", "x + y = 2, 2x + 2y = 4", "x + y + z = 1", "x = x", "x = x + 1", "log2(-8)", "log2(0)", "prove that x = x", "factorise x^2 - 1", "hello", "a cat", "10^(10^10)", "9^999", "3x^2 dx", "|x| = 3", "2 > 1", "xy = 6"]) {
     const r = pro(line);
@@ -129,7 +152,7 @@ test("every sum on a slip's sheet catches that slip", () => {
     for (const s of made.sums) {
       const problem = solve(s.question);
       assert.ok(catches(problem, id), `${id}: ${s.question}`);
-      assert.equal(markAnswer(s.question, s.answer), true, `${id}: ${s.question} ${s.answer}`);
+      assert.equal(checkAnswer(s.question, s.answer, "pro").result, "right", `${id}: ${s.question} ${s.answer}`);
     }
   }
   for (const skill of Object.keys(PRO_SKILLS)) assert.equal(sheet(skill, 12, 1).sums.length, 12, skill);

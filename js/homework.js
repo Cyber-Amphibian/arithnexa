@@ -31,10 +31,26 @@ export function splitSums(text) {
   });
 }
 
-// Whether an answer to a practice question is right. null when it can't be read.
-export function markAnswer(question, given) {
+// Mark an answer to a sum on a practice sheet, with the likely reason and the steps.
+export function checkAnswer(question, given, level = "beginner") {
   const { sum, error } = parse(question);
-  return error ? solve(question).mark(given) : mark(sum, given);
+  return error ? judgePro(solve(question), given) : judge(sum, given, level);
+}
+
+// The line above the results, such as "1 out of 3 right. 1 nearly right."
+export function scoreLine({ right, wrong, solved, results }, level) {
+  const child = level === "beginner";
+  const total = right + wrong;
+  const count = (test) => results.filter(test).length;
+  const say = (n, words) => (n ? `${n} ${words}.` : "");
+  const nearly = count((r) => r.nearly);
+  const together = child && wrong ? ` Let's look at ${total === 1 ? "it" : right === 0 ? "them" : wrong === 1 ? "the other one" : "the others"} together.` : "";
+  let first = "";
+  if (total && right === total) first = child ? "All right! Well done!" : "All right.";
+  else if (total === 1) first = nearly ? "Nearly right." : `Not right yet.${together}`;
+  else if (total) first = `${right} out of ${total} right.${nearly ? ` ${nearly} nearly right.` : ""}${together}`;
+  return [first, say(solved, "worked out for you"), say(count((r) => r.pro), "for the Pro level"), say(count((r) => r.unchecked), "I can't check yet"),
+    say(count((r) => r.result === "unreadable" && !r.pro && !r.unchecked), "I couldn't read")].filter(Boolean).join(" ");
 }
 
 export function checkHomework(text, level = "beginner") {
@@ -47,30 +63,40 @@ export function checkHomework(text, level = "beginner") {
   return { ok: true, right: count("right"), wrong: count("wrong"), solved: count("solved"), unreadable: count("unreadable"), results };
 }
 
-function checkLine(line, level) {
-  const { sum, given, error } = parse(line);
-  if (error) return checkPro(line, level, error);
+const LIKE_THIS = "I can't read the answer. Write it as a number, like 12, 0.5, 3/4 or 3 r 2.";
+
+function judge(sum, given, level) {
   const out = { sum: sum.text, rightAnswer: answer(sum), steps: steps(sum, level) };
   if (!given) return { ...out, result: "solved" };
   const ok = mark(sum, given);
-  if (ok === null) return { written: line.slice(0, 80), result: "unreadable", reason: "I can't read the answer. Write it as a number, like 12, 0.5, 3/4 or 3 r 2." };
+  if (ok === null) return { result: "unreadable", reason: LIKE_THIS };
   if (ok) return { ...out, given, result: "right" };
-  const likely = diagnose(sum, given).map((id) => explain(id, sum, given, level));
-  return { ...out, given, result: "wrong", likelyMistakes: likely };
+  return { ...out, given, result: "wrong", likelyMistakes: diagnose(sum, given).map((id) => explain(id, sum, given, level)) };
 }
 
-function checkPro(line, level, error) {
-  const unreadable = (reason, more) => ({ written: line.slice(0, 120), result: "unreadable", reason, ...more });
-  const { problem, reason } = advanced(line);
-  if (level !== "pro") return problem ? unreadable(PRO_HINT, { pro: true }) : unreadable(error);
-  if (!problem) return unreadable(reason || (/0 groups/.test(error) && error) || `I can't check this one, and I won't guess. Pro can check ${PRO_TOPICS}.`);
-  const { sum, given, link, answer: rightAnswer, steps: working } = problem;
+function judgePro(problem, given) {
+  const { sum, link, answer: rightAnswer, steps: working } = problem;
   const out = { sum, link, rightAnswer, steps: working };
   if (!given) return { ...out, result: "solved" };
   const ok = problem.mark(given);
-  if (ok === null) return unreadable(`I can't read that answer. The question itself comes to: ${rightAnswer}.`);
+  if (ok === null) return { result: "unreadable", reason: `I can't read that answer. The question itself comes to: ${rightAnswer}.` };
   if (ok) return { ...out, given, result: "right" };
   const likelyMistakes = likely(problem, given);
   const nearly = NEARLY[likelyMistakes[0]?.id];
   return { ...out, given, result: "wrong", likelyMistakes, ...(nearly ? { nearly } : {}) };
+}
+
+function checkLine(line, level) {
+  const { sum, given, error } = parse(line);
+  const found = error ? checkPro(line, level, error) : judge(sum, given, level);
+  return found.result === "unreadable" ? { written: line.slice(0, 120), ...found } : found;
+}
+
+// "pro" and "unchecked" tell a sum that was read, but not checked, from one that made no sense.
+function checkPro(line, level, error) {
+  const { problem, reason } = advanced(line);
+  const noAnswer = /0 groups/.test(error);
+  if (level !== "pro") return { result: "unreadable", ...(problem ? { reason: PRO_HINT, pro: true } : { reason: error, ...(noAnswer ? { unchecked: true } : {}) }) };
+  if (problem) return judgePro(problem, problem.given);
+  return { result: "unreadable", unchecked: true, reason: reason || (noAnswer ? error : `I can't check this one, and I won't guess. Pro can check ${PRO_TOPICS}.`) };
 }

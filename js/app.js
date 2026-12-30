@@ -2,7 +2,7 @@
 // The buttons and the assistant call the same methods, so both follow the same rules.
 import { ALL_MISTAKES, isMistake, tipAt } from "./catalog.js";
 import { findProblem, sameNumbers, topicIn, wantsAnswer } from "./find.js";
-import { checkHomework, markAnswer } from "./homework.js";
+import { checkAnswer, checkHomework, scoreLine } from "./homework.js";
 import { explainIdea } from "./ideas.js";
 import { LEVELS, isLevel } from "./levels.js";
 import { MISTAKES } from "./mistakes.js";
@@ -110,6 +110,7 @@ export class App {
     if (this.shown.page) this.showResults(checkHomework(this.shown.page, level));
     if (this.shown.chat) this.showChecked(checkHomework(this.shown.chat, level), this.shown.chat);
     if (this.sheet) $("sheet-tip").textContent = this.tip(this.sheet.focus);
+    if (this.sheet && this.sheetMarked) this.markSheet();
   }
 
   tip(focus) {
@@ -206,7 +207,6 @@ export class App {
   }
 
   showResults(checked) {
-    const child = this.level === "beginner";
     const list = $("results");
     list.replaceChildren();
     $("score").classList.toggle("care", Boolean(checked.danger));
@@ -214,10 +214,7 @@ export class App {
       $("score").textContent = checked.reason;
       return;
     }
-    const total = checked.right + checked.wrong;
-    const cheer = !total ? "" : checked.right === total ? (child ? "All right! Well done!" : "All right.") : `${checked.right} out of ${total} right.${child ? " Let's look at the others together." : ""}`;
-    const nearly = checked.results.filter((r) => r.nearly).length;
-    $("score").textContent = [cheer, nearly ? `${nearly} nearly right.` : "", checked.solved ? `${checked.solved} worked out for you.` : "", checked.unreadable ? `${checked.unreadable} I couldn't read.` : ""].filter(Boolean).join(" ");
+    $("score").textContent = scoreLine(checked, this.level);
     for (const r of checked.results) list.append(this.resultRow(r));
     // Open the steps of the first wrong sum, so a child sees that they are there.
     const first = list.querySelector(".wrong details");
@@ -230,43 +227,48 @@ export class App {
     const words = { right: "Right", wrong: "Not right yet", solved: "Worked out", unreadable: "Not read" };
     const markNode = el("span", "mark", r.nearly ? "~" : { right: "✓", wrong: "✗", solved: "=", unreadable: "?" }[r.result]);
     markNode.setAttribute("role", "img");
-    markNode.setAttribute("aria-label", r.nearly ? "Nearly right" : words[r.result]);
+    markNode.setAttribute("aria-label", r.nearly ? "Nearly right" : r.pro || r.unchecked ? "Not checked" : words[r.result]);
     const body = el("div", "result-body");
     const line = el("p", "written", r.written || `${r.sum} ${r.link || "="} ${r.given || r.rightAnswer}`);
     body.append(line);
     if (r.reason) body.append(el("p", "", r.reason));
     if (r.result === "wrong") {
-      body.append(el("p", "correction", r.nearly ? `Nearly: ${r.nearly}. The full answer is ${r.rightAnswer}.` : `${child ? "Not yet. The" : "The"} right answer is ${r.rightAnswer}.`));
+      body.append(el("p", "correction", r.nearly ? `Nearly: ${r.nearly}. The full answer is ${r.rightAnswer}.` : `${child ? "Not yet. The" : "The"} right answer is ${r.rightAnswer}.`), ...this.reasonFor(r));
       const m = r.likelyMistakes[0];
       if (m) {
-        const why = el("p");
-        why.append(...(r.nearly ? [] : [el("strong", "", child ? "What I think happened: " : "Likely reason: ")]), m.why);
-        body.append(why);
-        if (m.tip) body.append(el("p", "tip", `Tip: ${m.tip}`));
-        if (r.likelyMistakes[1]) body.append(el("p", "maybe", `Or maybe this happened: ${r.likelyMistakes[1].name.toLowerCase()}.`));
         const go = el("button", "plain", child ? "Let me practise this" : "Practise this");
         go.type = "button";
         go.addEventListener("click", () => { this.makeSheet(m.id, 6); $("practice").scrollIntoView({ behavior: "smooth" }); });
         body.append(go);
-      } else {
-        body.append(el("p", "", child ? "I can't tell what happened here. Let's do it together, one step at a time." : "This doesn't match a mistake I know. Compare your working with the steps below."));
       }
     }
-    if (r.steps) {
-      const more = el("details");
-      more.append(el("summary", "", child ? "Show me how, step by step" : "Show the working"));
-      const steps = el("ol");
-      for (const s of r.steps) {
-        // One short sentence on each line is easier for a child to follow.
-        const step = el("li");
-        step.append(...s.split(/(?<=[.?!]) /).map((line) => el("span", "", line)));
-        steps.append(step);
-      }
-      more.append(steps);
-      body.append(more);
-    }
+    if (r.steps) body.append(this.stepsFor(r));
     row.append(markNode, body);
     return row;
+  }
+
+  // Why an answer is probably wrong. A sheet already shows the tip for its own mistake.
+  reasonFor(r, sheetFocus) {
+    const child = this.level === "beginner";
+    const [m, other] = r.likelyMistakes;
+    if (!m) return [el("p", "", child ? "I can't tell what happened here. Let's do it together, one step at a time." : "This doesn't match a mistake I know. Compare your working with the steps below.")];
+    const why = el("p");
+    why.append(...(r.nearly ? [] : [el("strong", "", child ? "What I think happened: " : "Likely reason: ")]), m.why);
+    return [why, ...(m.tip && m.id !== sheetFocus ? [el("p", "tip", `Tip: ${m.tip}`)] : []), ...(other ? [el("p", "maybe", `Or maybe this happened: ${other.name.toLowerCase()}.`)] : [])];
+  }
+
+  stepsFor(r) {
+    const more = el("details");
+    more.append(el("summary", "", this.level === "beginner" ? "Show me how, step by step" : "Show the working"));
+    const steps = el("ol");
+    for (const s of r.steps) {
+      // One short sentence on each line is easier for a child to follow.
+      const step = el("li");
+      step.append(...s.split(/(?<=[.?!]) /).map((line) => el("span", "", line)));
+      steps.append(step);
+    }
+    more.append(steps);
+    return more;
   }
 
   // Show the page's own marking next to the chat, so it can be compared with the agent's words.
@@ -282,6 +284,7 @@ export class App {
     const made = sheet(focus, count, seed);
     if (!made.ok) return made;
     this.sheet = made;
+    this.sheetMarked = false;
     $("focus").value = focus;
     $("sheet-title").textContent = made.title;
     made.tip = this.tip(focus);
@@ -296,7 +299,7 @@ export class App {
       input.id = `answer-${i}`;
       input.autocomplete = "off";
       label.htmlFor = input.id;
-      row.append(label, input, el("span", "sheet-mark"));
+      row.append(label, input, el("span", "sheet-mark"), el("div", "sheet-why"));
       list.append(row);
     }
     const answers = $("sheet-answers");
@@ -306,16 +309,26 @@ export class App {
   }
 
   markSheet() {
-    let right = 0;
+    const tally = { right: 0, wrong: 0, empty: 0, unreadable: 0 };
     for (const [i, row] of [...$("sheet").children].entries()) {
       const given = row.querySelector("input").value.trim();
+      const r = given ? checkAnswer(this.sheet.sums[i].question, given, this.level) : { result: "empty" };
+      tally[r.result]++;
       const out = row.querySelector(".sheet-mark");
-      const ok = given ? markAnswer(this.sheet.sums[i].question, given) : null;
-      if (ok) right++;
-      out.className = `sheet-mark ${ok === null ? "" : ok ? "right" : "wrong"}`;
-      out.textContent = ok === null ? (given ? (this.sheet.pro ? "I can't read that" : "Write a number") : "") : ok ? "✓ Right" : `Not yet. It is ${this.sheet.sums[i].answer}.`;
+      out.className = `sheet-mark ${r.result}${r.nearly ? " nearly" : ""}`;
+      out.textContent = {
+        right: "✓ Right",
+        wrong: r.nearly ? `Nearly: ${r.nearly}. It is ${r.rightAnswer}.` : `Not yet. It is ${r.rightAnswer}.`,
+        empty: "You left this one empty. Have a go!",
+        unreadable: this.sheet.pro ? "I can't read that answer." : "I can't read that. Write a number.",
+      }[r.result];
+      row.querySelector(".sheet-why").replaceChildren(...(r.result === "wrong" ? [...this.reasonFor(r, this.sheet.focus), this.stepsFor(r)] : []));
     }
-    $("sheet-score").textContent = right === this.sheet.sums.length ? "All right! Well done!" : `${right} out of ${this.sheet.sums.length} right. Keep going!`;
+    this.sheetMarked = true;
+    const { right, wrong, empty, unreadable } = tally;
+    $("sheet-score").textContent = right === this.sheet.sums.length ? "All right! Well done!"
+      : right + wrong === 0 ? "Write an answer first, then press \"Check my answers\"."
+        : [`${right} out of ${right + wrong} right.`, empty ? `${empty} left empty.` : "", unreadable ? `${unreadable} I couldn't read.` : "", "Keep going!"].filter(Boolean).join(" ");
   }
 
   getRecord() {

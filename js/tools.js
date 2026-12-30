@@ -51,6 +51,7 @@ function sentence(r, brief, level) {
   const steps = `${child ? "Let's do it together." : "Here is the working."}\n${(r.steps || []).map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
   const link = r.link || "=";
   if (r.pro) return r.reason;
+  if (r.unchecked) return `I can't check "${r.written}". ${r.reason}`;
   if (r.result === "unreadable") return `I couldn't read "${r.written}". ${r.reason}`;
   if (r.result === "solved") return brief ? `${r.sum} ${link} ${r.rightAnswer}.` : r.link ? `${r.sum} ${link} ${r.rightAnswer}.\n\n${steps}` : steps;
   if (r.result === "right") return `${r.sum} ${link} ${r.given} is right.${child ? " Well done!" : ""}`;

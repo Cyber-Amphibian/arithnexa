@@ -1,7 +1,7 @@
 // The three levels. The maths and the marking are the same at every level. Only the words
 // change: Beginner is in mistakes.js and steps.js, Medium and Pro are here.
 import { add, asFraction, decimal, div, fixed, mul, places, rat, sub } from "./number.js";
-import { digit, place } from "./steps.js";
+import { digit, lostCarry, place } from "./steps.js";
 
 export const LEVELS = {
   beginner: { name: "Beginner", note: "Very easy words, one small step at a time." },
@@ -25,15 +25,19 @@ function at(s, test) {
   const [a, b] = nums(s);
   for (let i = 0; ; i++) if (test(digit(a, i), digit(b, i))) return { x: digit(a, i), y: digit(b, i), where: place(i), next: place(i + 1) };
 }
+function lost(s, given) {
+  const { i, x, y, c, t } = lostCarry(...nums(s), given);
+  return { sum: `${x} + ${y}${c ? " + 1" : ""}`, t, where: place(i), next: place(i + 1) };
+}
 const over = (x, y) => x + y > 9n;
 const under = (x, y) => x < y;
 
 // For each mistake: the reason at Medium, the tip at Medium, and the reason at Pro.
 const WORDS = {
   forgot_carry: [
-    (s) => { const { x, y, where, next } = at(s, over); return `In the ${where} column, ${x} + ${y} = ${x + y}. You wrote ${(x + y) % 10n} but did not carry the 1 to the ${next}.`; },
+    (s, g) => { const { sum, t, where, next } = lost(s, g); return `In the ${where} column, ${sum} = ${t}. You wrote ${t % 10n} but did not carry the 1 to the ${next}.`; },
     "When a column makes 10 or more, write the ones digit and carry the 1 to the next column.",
-    (s) => { const { x, y, where, next } = at(s, over); return `Carry dropped: ${x} + ${y} = ${x + y} in the ${where} column, and the 1 never reached the ${next}.`; }],
+    (s, g) => { const { sum, t, where, next } = lost(s, g); return `Carry dropped: ${sum} = ${t} in the ${where} column, and the 1 never reached the ${next}.`; }],
   wrote_whole_column: [
     (s) => { const { x, y, where } = at(s, over); return `In the ${where} column, ${x} + ${y} = ${x + y}. You wrote both digits in one column.`; },
     "Only one digit fits in each column. Carry the 1.",

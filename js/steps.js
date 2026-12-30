@@ -250,3 +250,21 @@ export function worked(sum, result, written) {
   if (a < 0n || b < 0n) return belowZero(sum);
   return { "+": adding, "-": takingAway, "×": multiplying, "÷": sharing }[sum.type](a, b);
 }
+
+// The places where adding two whole numbers carries a 1. c is the 1 carried in, t the total.
+export function carries(a, b) {
+  const out = [];
+  let c = 0n;
+  for (let i = 0; a / 10n ** BigInt(i) || b / 10n ** BigInt(i); i++) {
+    const [x, y] = [digit(a, i), digit(b, i)];
+    const t = x + y + c;
+    if (t > 9n) out.push({ i, x, y, c, t });
+    c = t > 9n ? 1n : 0n;
+  }
+  return out;
+}
+// The carry that a wrong answer lost: the only one lost, or else the first.
+export function lostCarry(a, b, given) {
+  const all = carries(a, b);
+  return all.find(({ i }) => given.d === 1n && a + b - given.n === 10n ** BigInt(i + 1)) ?? all[0];
+}

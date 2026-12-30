@@ -1,5 +1,5 @@
 // Written by make-offline-list.mjs. Do not edit.
-self.VERSION = "4758e886fa89";
+self.VERSION = "0ab73bab5a74";
 self.FILES = [
  "./",
  "agent-manifest.json",

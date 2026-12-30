@@ -192,6 +192,10 @@ test("classic wrong answers get the right reason", () => {
     assert.equal(r.result, "wrong", line);
     assert.equal(r.likelyMistakes[0]?.id, id, line);
   }
+  // One carry lost out of two, and a carry that only happens because of another.
+  assert.match(one("269 + 269 = 528").likelyMistakes[0].why, /ones\. 9 \+ 9 = 18/);
+  assert.match(one("269 + 269 = 438").likelyMistakes[0].why, /tens\. 6 \+ 6 = 12\. Add the 1 you carried\. 12 \+ 1 = 13/);
+  assert.match(one("58 + 47 = 5").likelyMistakes[0].why, /tens\. 5 \+ 4 = 9\. Add the 1 you carried\. 9 \+ 1 = 10/);
   assert.deepEqual(one("47 × 6 = 9999").likelyMistakes, []);
 });
 

@@ -3,7 +3,7 @@
 // child's answer equals what a wrong rule gives, that rule is the likely mistake.
 import { add, decimal, div, fixed, mul, places, rat, read, same, sub } from "./number.js";
 import { reason } from "./levels.js";
-import { place } from "./steps.js";
+import { carries, lostCarry, place } from "./steps.js";
 import { value } from "./sums.js";
 
 const digits = (n) => String(n).split("").reverse().map(BigInt);
@@ -37,9 +37,14 @@ function firstPlace(s, test) {
 export const MISTAKES = {
   forgot_carry: {
     skill: "add", name: "Forgot to carry the 1",
-    say: (s) => { const { i, x, y } = firstPlace(s, (p, q) => p + q > 9n); return `Look at the ${place(i)}. ${x} + ${y} = ${x + y}. You wrote the ${(x + y) % 10n}, but the 1 got left behind. It has to be carried to the ${place(i + 1)}.`; },
+    say: (s, given) => {
+      const { i, x, y, c, t } = lostCarry(s.a.value.n, s.b.value.n, given);
+      return `Look at the ${place(i)}. ${c ? `${x} + ${y} = ${x + y}. Add the 1 you carried. ${x + y} + 1 = ${t}` : `${x} + ${y} = ${t}`}. You wrote the ${t % 10n}, but the 1 got left behind. It has to be carried to the ${place(i + 1)}.`;
+    },
     tip: "When a place adds up to 10 or more, write the last digit. Carry the 1 to the next place on the left.",
     wrong: whole("+", (a, b) => fromColumns(columns(a, b, (x, y) => (x + y) % 10n))),
+    // Forgetting just one of the carries is as common as forgetting them all.
+    also: (s) => (s.type === "+" && isWhole(s) ? carries(s.a.value.n, s.b.value.n).map(({ i }) => rat(s.a.value.n + s.b.value.n - 10n ** BigInt(i + 1))) : []),
   },
   wrote_whole_column: {
     skill: "add", name: "Put two digits in one place",
