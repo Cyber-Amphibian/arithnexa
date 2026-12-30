@@ -22,13 +22,16 @@ export class App {
     this.record = App.readRecord();
     this.lastMistake = null;
     this.sheet = null;
+    // What the page's code said during this chat message. site.js checks the AI against it.
+    this.said = [];
+    this.asked = "";
     for (const [id, m] of Object.entries(MISTAKES)) $("focus-mistakes").append(new Option(m.name, id));
     for (const [id, s] of Object.entries(SKILLS)) $("focus-skills").append(new Option(s.name, id));
     $("check-form").addEventListener("submit", (e) => { e.preventDefault(); this.checkFromPage(); });
     $("sheet-form").addEventListener("submit", (e) => { e.preventDefault(); this.makeSheet($("focus").value, Number($("count").value)); });
     $("mark-sheet").addEventListener("click", () => this.markSheet());
     $("print-sheet").addEventListener("click", () => window.print());
-    $("erase").addEventListener("click", () => { if (window.confirm("Erase the record of mistakes on this device? You can't get it back.")) this.erase(); });
+    $("erase").addEventListener("click", () => { if (window.confirm("Erase the list of mistakes on this device? You can't get it back.")) this.erase(); });
     this.showRecord();
   }
 
@@ -50,13 +53,18 @@ export class App {
     const checked = checkHomework($("homework").value);
     const list = $("results");
     list.replaceChildren();
+    $("score").classList.toggle("care", Boolean(checked.danger));
     if (!checked.ok) {
       $("score").textContent = checked.reason;
       return;
     }
     const total = checked.right + checked.wrong;
-    $("score").textContent = [total ? `${checked.right} out of ${total} right.` : "", checked.solved ? `${checked.solved} worked out for you.` : "", checked.unreadable ? `${checked.unreadable} I couldn't read.` : ""].filter(Boolean).join(" ");
+    const cheer = !total ? "" : checked.right === total ? "All right! Well done!" : `${checked.right} out of ${total} right.${checked.wrong ? " Let's look at the others together." : ""}`;
+    $("score").textContent = [cheer, checked.solved ? `${checked.solved} worked out for you.` : "", checked.unreadable ? `${checked.unreadable} I couldn't read.` : ""].filter(Boolean).join(" ");
     for (const r of checked.results) list.append(this.resultRow(r));
+    // Open the steps of the first wrong sum, so a child sees that they are there.
+    const first = list.querySelector(".wrong details");
+    if (first) first.open = true;
     const seen = checked.results.filter((r) => r.likelyMistakes?.length);
     for (const r of seen) this.record[r.likelyMistakes[0].id] = (this.record[r.likelyMistakes[0].id] || 0) + 1;
     if (seen.length) this.saveRecord();
@@ -64,7 +72,7 @@ export class App {
 
   resultRow(r) {
     const row = el("li", `result ${r.result}`);
-    const words = { right: "Right", wrong: "Wrong", solved: "Worked out", unreadable: "Not read" };
+    const words = { right: "Right", wrong: "Not right yet", solved: "Worked out", unreadable: "Not read" };
     const markNode = el("span", "mark", { right: "✓", wrong: "✗", solved: "=", unreadable: "?" }[r.result]);
     markNode.setAttribute("role", "img");
     markNode.setAttribute("aria-label", words[r.result]);
@@ -73,26 +81,31 @@ export class App {
     body.append(line);
     if (r.reason) body.append(el("p", "", r.reason));
     if (r.result === "wrong") {
-      body.append(el("p", "correction", `Right answer: ${r.rightAnswer}`));
+      body.append(el("p", "correction", `Not yet. The right answer is ${r.rightAnswer}.`));
       const m = r.likelyMistakes[0];
       if (m) {
         const why = el("p");
-        why.append(el("strong", "", `Looks like: ${m.name.toLowerCase()}. `), m.why);
-        body.append(why, el("p", "tip", m.tip));
-        if (r.likelyMistakes[1]) body.append(el("p", "maybe", `It could also be: ${r.likelyMistakes[1].name.toLowerCase()}.`));
-        const go = el("button", "plain", "Practise this");
+        why.append(el("strong", "", "What I think happened: "), m.why);
+        body.append(why, el("p", "tip", `Tip: ${m.tip}`));
+        if (r.likelyMistakes[1]) body.append(el("p", "maybe", `Or maybe this happened: ${r.likelyMistakes[1].name.toLowerCase()}.`));
+        const go = el("button", "plain", "Let me practise this");
         go.type = "button";
         go.addEventListener("click", () => { this.makeSheet(m.id, 6); $("practice").scrollIntoView({ behavior: "smooth" }); });
         body.append(go);
       } else {
-        body.append(el("p", "", "This doesn't match a common mistake, so check each step below."));
+        body.append(el("p", "", "I can't tell what happened here. Let's do it together, one step at a time."));
       }
     }
     if (r.steps) {
       const more = el("details");
-      more.append(el("summary", "", "Show the steps"));
+      more.append(el("summary", "", "Show me how, step by step"));
       const steps = el("ol");
-      for (const s of r.steps) steps.append(el("li", "", s));
+      for (const s of r.steps) {
+        // One short sentence on each line is easier for a child to follow.
+        const step = el("li");
+        step.append(...s.split(/(?<=[.?!]) /).map((line) => el("span", "", line)));
+        steps.append(step);
+      }
       more.append(steps);
       body.append(more);
     }
@@ -142,9 +155,9 @@ export class App {
       const ok = given ? mark(parse(this.sheet.sums[i].question).sum, given) : null;
       if (ok) right++;
       out.className = `sheet-mark ${ok === null ? "" : ok ? "right" : "wrong"}`;
-      out.textContent = ok === null ? (given ? "Write a number" : "") : ok ? "✓ Right" : `✗ It is ${this.sheet.sums[i].answer}`;
+      out.textContent = ok === null ? (given ? "Write a number" : "") : ok ? "✓ Right" : `Not yet. It is ${this.sheet.sums[i].answer}.`;
     }
-    $("sheet-score").textContent = `${right} out of ${this.sheet.sums.length} right.`;
+    $("sheet-score").textContent = right === this.sheet.sums.length ? "All right! Well done!" : `${right} out of ${this.sheet.sums.length} right. Keep going!`;
   }
 
   getRecord() {
@@ -164,7 +177,7 @@ export class App {
   }
 
   checkErase() {
-    if (!Object.keys(this.record).length) return { ok: false, reason: "There is nothing to erase." };
+    if (!Object.keys(this.record).length) return { ok: false, reason: "The list is already empty." };
     return { ok: true, mistakes: this.getRecord().mistakes };
   }
 

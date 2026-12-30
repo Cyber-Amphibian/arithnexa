@@ -33,15 +33,17 @@ export const SHEET_SCHEMA = {
   },
 };
 
-// What to tell the visitor about one sum, written by code. Small models garble maths when
-// they reword it, so the agent is told to pass these words on as they are.
-function sentence(r) {
+// What to tell the child about one sum, written by code. Small models garble maths when
+// they reword it, so the agent is told to pass these words on as they are. The steps are
+// left out when there are many sums, because the page shows them.
+function sentence(r, brief) {
+  const steps = `Let's do it together.\n${(r.steps || []).map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
   if (r.result === "unreadable") return `I couldn't read "${r.written}". ${r.reason}`;
-  if (r.result === "solved") return `${r.sum} = ${r.rightAnswer}. ${r.steps.join(" ")}`;
+  if (r.result === "solved") return brief ? `${r.sum} = ${r.rightAnswer}.` : steps;
   if (r.result === "right") return `${r.sum} = ${r.given} is right. Well done!`;
-  const m = r.likelyMistakes[0];
-  const start = `${r.sum} = ${r.given} is not right. The right answer is ${r.rightAnswer}.`;
-  return m ? `${start} It looks like this happened: ${m.name.toLowerCase()}. ${m.why} Tip: ${m.tip}` : `${start} Here are the steps. ${r.steps.join(" ")}`;
+  const why = r.likelyMistakes[0]?.why;
+  if (brief) return `${r.sum} = ${r.given} is not right yet. The right answer is ${r.rightAnswer}.${why ? ` ${why}` : ""}`;
+  return `${r.sum} = ${r.given} is not right yet, but that's okay. We learn from mistakes!${why ? `\n\nHere is what I think happened. ${why}` : ""}\n\n${steps}`;
 }
 
 export function check({ sums }) {
@@ -49,5 +51,6 @@ export function check({ sums }) {
   const checked = checkHomework(sums);
   if (!checked.ok) return checked;
   const mistakes = checked.results.flatMap((r) => r.likelyMistakes?.[0]?.id ?? []);
-  return { ok: true, right: checked.right, wrong: checked.wrong, tellVisitor: checked.results.map(sentence).join("\n\n"), mistakes };
+  const tellVisitor = checked.results.map((r) => sentence(r, checked.results.length > 2)).join("\n\n");
+  return { ok: true, right: checked.right, wrong: checked.wrong, tellVisitor, mistakes };
 }

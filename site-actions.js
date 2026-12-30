@@ -11,7 +11,10 @@ PAGE_SHEET.properties.focus.description = "last_mistake for the mistake just fou
 export function registerActions(actions) {
   actions.register({ ...CHECK, execute(args) {
     const checked = check(args);
-    if (checked.ok) App.page.showChecked(checkHomework(args.sums));
+    if (checked.ok) {
+      App.page.showChecked(checkHomework(args.sums));
+      App.page.said.push(checked.tellVisitor);
+    }
     return checked;
   } });
   actions.register({
@@ -20,10 +23,15 @@ export function registerActions(actions) {
     effect: "write",
     inputSchema: PAGE_SHEET,
     execute({ focus, count }) {
-      const chosen = focus === "last_mistake" ? App.page.lastMistake : focus;
-      if (!chosen) return { ok: false, reason: "No mistake has been found yet. Check a sum first, or name what to practise." };
+      // "Practice for that" means the mistake just found, even if a small model picks another.
+      const thatOne = App.page.lastMistake && /\b(that|this|it|same)\b/i.test(App.page.asked);
+      const chosen = focus === "last_mistake" || thatOne ? App.page.lastMistake : focus;
+      if (!chosen) return { ok: false, reason: "I haven't found a mistake yet. Check a sum first, or tell me what you want to practise." };
       const made = App.page.makeSheet(chosen, count);
-      return made.ok ? { ok: true, tellVisitor: `I put ${made.sums.length} sums on the page under "Practise the exact mistake". The sheet is called "${made.title}". ${made.tip ? `Tip: ${made.tip}` : ""}`.trim() } : made;
+      if (!made.ok) return made;
+      const tellVisitor = `I made ${made.sums.length} practice sums for you. Look for "Now you try" on this page.${made.tip ? ` Here is a tip. ${made.tip}` : ""} Take your time. You can do it!`;
+      App.page.said.push(tellVisitor);
+      return { ok: true, tellVisitor };
     },
   });
   actions.register({
@@ -33,7 +41,7 @@ export function registerActions(actions) {
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute() {
       const { mistakes } = App.page.getRecord();
-      return { ok: true, tellVisitor: mistakes.length ? `Seen so far: ${mistakes.map((m) => `${m.name.toLowerCase()} (${m.times})`).join(", ")}. Nothing was erased.` : "The record is empty." };
+      return { ok: true, tellVisitor: mistakes.length ? `Seen so far: ${mistakes.map((m) => `${m.name.toLowerCase()} (${m.times})`).join(", ")}. Nothing was erased.` : "The list is empty." };
     },
   });
   actions.register({
@@ -43,7 +51,7 @@ export function registerActions(actions) {
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute() {
       const erased = App.page.erase();
-      return erased.ok ? { ok: true, tellVisitor: "The record of mistakes is erased." } : erased;
+      return erased.ok ? { ok: true, tellVisitor: "The list of mistakes is erased." } : erased;
     },
   });
 }

@@ -2,7 +2,7 @@
 
 **Don't just mark it wrong. Find out why.** Live at https://arithnexa.nefoxion.tech
 
-A free, open-source maths homework checker for parents, teachers and children aged 9 to 13. Write the sums with the child's answers. It marks them, names the likely mistake behind each wrong answer, and makes practice where that mistake always shows.
+A free, open-source maths homework checker for parents, teachers and children aged 9 to 13. Type sums with answers. It checks them, says what probably went wrong with the child's own numbers, shows how to do the sum one small step at a time, and makes practice for that mistake. The words are written for a child of about 9 to read alone.
 
 It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web): its agents run in the visitor's browser, other sites' agents can call it, and it works with no internet.
 
@@ -12,6 +12,7 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 - **Practice that catches the mistake.** Every sum on a mistake's sheet is one where that mistake gives a wrong answer.
 - **Offline.** After the first visit the page opens with no internet. If a model runs on the same computer, such as Nedra Mini, the agent works offline too, and the visitor's messages stay on that computer.
 - **Shared with every agent site.** `check_homework` and `make_practice_sheet` are open to any site, with no account.
+- **Safer for children.** Messages about danger, sadness or private details get a fixed reply and never reach the AI. If the AI changes the words the page's code checked, the child sees the code's words instead. The setup for the AI is marked for grown-ups.
 - **No names.** The record of mistakes stays in the browser, and only the visitor can erase it.
 
 ## The agents
@@ -44,6 +45,7 @@ After changing the agents or any file the page uses, run `SKILL_DIR=/path/to/age
 
 ## Limits
 
+- The safety check looks for known English and Pidgin words. It misses some messages and alerts nobody, so an adult should be nearby when a child uses the chat.
 - A named mistake is a likely reason, not a certain one. Two mistakes can give the same answer.
 - It handles adding, taking away, multiplying, dividing, fractions, percentages and decimals. It does not read photos or solve word problems.
 - With an online AI provider, messages and sums go to the provider the visitor picks.

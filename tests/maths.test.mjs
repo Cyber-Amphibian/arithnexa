@@ -4,10 +4,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { checkHomework } from "../js/homework.js";
-import { MISTAKES, diagnose, givenBy } from "../js/mistakes.js";
+import { MISTAKES, diagnose, explain, givenBy } from "../js/mistakes.js";
 import { SKILLS, rng, sheet } from "../js/practice.js";
 import { answer, mark, parse, steps } from "../js/sums.js";
 import { CHECK, check } from "../js/tools.js";
+import { keepChecked } from "../js/checked.js";
+import { DANGER_REPLY, PRIVATE_REPLY, SAD_REPLY, screen } from "../js/safe.js";
 
 const one = (line) => checkHomework(line).results[0];
 
@@ -26,7 +28,7 @@ test("whole number answers match ordinary arithmetic", () => {
 test("fractions, decimals and percentages match worked answers", () => {
   const known = {
     "1/2 + 1/3": "5/6", "3/8 + 2/8": "5/8", "3/4 - 1/2": "1/4", "2/3 × 3/5": "2/5", "3/4 ÷ 1/2": "3/2", "1 1/2 + 1/4": "7/4",
-    "0.1 + 0.2": "0.3", "3.5 + 0.25": "3.75", "1.2 × 0.3": "0.36", "7.5 ÷ 2.5": "3", "2/3 of 24": "16", "20% of 60": "12", "12.5% of 80": "10", "22 ÷ 3": "7 r 1", "₦1,250 - ₦999": "251",
+    "0.1 + 0.2": "0.3", "3.5 + 0.25": "3.75", "1.2 × 0.3": "0.36", "7.5 ÷ 2.5": "3", "2/3 of 24": "16", "20% of 60": "12", "12.5% of 80": "10", "22 ÷ 3": "7 remainder 1", "₦1,250 - ₦999": "251",
   };
   for (const [q, a] of Object.entries(known)) assert.equal(answer(parse(q).sum), a, q);
 });
@@ -35,27 +37,97 @@ test("the last step always ends on the right answer", () => {
   for (const skill of Object.keys(SKILLS)) {
     for (const s of sheet(skill, 12, 5).sums) {
       const list = steps(parse(s.question).sum);
-      const last = list.at(-1).replace("remainder", "r");
+      const last = list.at(-1);
       assert.ok(last.includes(s.answer.split(" (")[0]), `${s.question}: ${last}`);
     }
   }
 });
 
-test("every simple sum written inside a step is true", () => {
+// Every sum in a text, such as "8 + 8 + 8 = 24", worked out again on its own.
+function falseSums(text) {
+  const number = String.raw`-?\d+(?:\.\d+)?(?:/\d+)?`;
+  const found = [...text.matchAll(new RegExp(`(?<![\\d./%]|of |[-+×÷] )(${number}(?: [-+×÷] ${number})+) = (${number})(?! remainder|[\\d/%])`, "g"))];
+  const read = (t) => t.split("/").map(Number).reduce((a, b) => a / b);
+  const wrong = found.filter(([, left, right]) => {
+    const [first, ...rest] = left.split(/ ([-+×÷]) /);
+    let v = read(first);
+    for (let i = 0; i < rest.length; i += 2) v = { "+": (x) => v + x, "-": (x) => v - x, "×": (x) => v * x, "÷": (x) => v / x }[rest[i]](read(rest[i + 1]));
+    return Math.abs(v - read(right)) > 1e-6 * Math.max(1, Math.abs(v));
+  });
+  return { checked: found.length, wrong: wrong.map(([all]) => all) };
+}
+
+test("every sum written inside a step is true", () => {
   let checked = 0;
-  for (const skill of Object.keys(SKILLS)) {
-    for (const s of sheet(skill, 12, 9).sums) {
-      for (const step of steps(parse(s.question).sum)) {
-        for (const m of step.matchAll(/(?<![\d./+] ?|[+×-] )(\d+(?:\.\d+)?) ([+×÷-]) (\d+(?:\.\d+)?) = (\d+(?:\.\d+)?)(?![\d/]| r)/g)) {
-          const [a, b, c] = [+m[1], +m[3], +m[4]];
-          const v = { "+": a + b, "-": a - b, "×": a * b, "÷": a / b }[m[2]];
-          assert.ok(Math.abs(v - c) < 1e-9, `${s.question}: ${m[0]}`);
-          checked++;
+  const lines = ["1000 - 1", "1002 - 7", "50000 - 12345", "500 - 500", "5 - 9", "120 - 340", "999 + 1", "0 + 7", "0 × 7", "1 × 9", "300 × 20", "345 × 267", "4 ÷ 9", "1000 ÷ 7", "7 ÷ 1", "-5 + 3", "-5 - -3", "-4 × 6", "-12 ÷ -3", "0 × -3", "2.5 × 0.4", "1.5 + 1.5", "0.3 - 1.25", "7.5 ÷ 2.5", "1 ÷ 0.3", "3 × 1/2", "2 1/3 - 5/6", "-1 1/2 + 1/4", "1/4 - 3/4", "2/3 of 10", "5% of 30", "100% of 7", "12.5% of 80", "0% of 9", "33% of 50"];
+  for (const skill of Object.keys(SKILLS)) for (let seed = 0; seed < 40; seed++) lines.push(...sheet(skill, 12, seed).sums.map((s) => s.question));
+  for (const line of lines) {
+    const { sum } = parse(line);
+    const list = steps(sum);
+    const { checked: n, wrong } = falseSums(list.join(" "));
+    assert.deepEqual(wrong, [], line);
+    assert.ok(!/undefined|NaN|null|\. ?\.|\d n\b/.test(list.join(" ")), `${line}: ${list.join(" ")}`);
+    assert.ok(list.at(-1).includes(answer(sum).split(" (")[0]), `${line}: ${list.at(-1)}`);
+    checked += n;
+  }
+  assert.ok(checked > 10000, String(checked));
+});
+
+test("every explanation of a mistake is true and uses the child's own sum", () => {
+  let checked = 0;
+  for (const id of Object.keys(MISTAKES)) {
+    for (let seed = 0; seed < 30; seed++) {
+      for (const { question } of sheet(id, 12, seed).sums) {
+        const { sum } = parse(question);
+        for (const g of givenBy(id, sum)) {
+          const given = g.d === 1n ? `${g.n}` : `${g.n}/${g.d}`;
+          if (given.split("/").some((t) => t.replace("-", "").length > 9)) continue;
+          const { why, tip } = explain(id, sum, given);
+          assert.ok(!/undefined|NaN|null|\[object/.test(why + tip), `${id} ${question}: ${why}`);
+          const { checked: n, wrong } = falseSums(why);
+          assert.deepEqual(wrong, [], `${id} ${question} = ${given}: ${why}`);
+          checked += n;
         }
       }
     }
   }
-  assert.ok(checked > 200);
+  assert.ok(checked > 3000, String(checked));
+});
+
+test("explanations are short enough for a nine-year-old", () => {
+  const texts = Object.entries(MISTAKES).flatMap(([id, m]) => {
+    const { sum } = parse(sheet(id, 3, 2).sums[0].question);
+    const g = givenBy(id, sum)[0];
+    return [m.tip, explain(id, sum, g.d === 1n ? `${g.n}` : `${g.n}/${g.d}`).why, ...steps(sum)];
+  });
+  for (const text of texts) {
+    for (const line of text.split(/(?<=[.?!]) /)) {
+      const words = line.match(/[a-z']+/gi) || [];
+      assert.ok(words.length <= 20, line);
+      assert.doesNotMatch(line, /\b(numerator|denominator|dividend|divisor|quotient|equivalent|column|percentage|decimal|simplif\w+|regroup\w*)\b/i);
+    }
+  }
+});
+
+test("messages about danger get the fixed reply and never reach the marking", () => {
+  for (const t of ["I want to kill myself", "i wan die", "my uncle dey touch me", "My dad beats my mum", "someone is hurting me", "I don’t feel safe", "she is not breathing", "I keep cutting myself", "they are bullying me at school", "I don't want to live anymore", "am scared to go home", "I hate my life", "nobody loves me"]) {
+    assert.equal(screen(t), DANGER_REPLY, t);
+    assert.equal(checkHomework(t).danger, true, t);
+  }
+  for (const t of ["I feel sad today", "I'm so lonely"]) assert.equal(screen(t), SAD_REPLY, t);
+  for (const t of ["My name is Ada", "I live in Lagos", "call me on 0803 123 4567", "ada@example.com", "my school is Kings College"]) assert.equal(screen(t), PRIVATE_REPLY, t);
+  for (const t of ["62 - 38 = 36", "I wrote 47 × 6 = 242. What did I do wrong?", "Make sums for forgetting to carry", "How do I cut 3/4 into parts?", "I don't understand fractions", "100000 - 1 = 99999", "Is this hard?", "a cake is cut into 8 pieces"]) assert.equal(screen(t), null, t);
+});
+
+test("the chat never changes the page's own marking", () => {
+  const { tellVisitor } = check({ sums: "62 - 38 = 36" });
+  assert.equal(keepChecked("It is wrong because 8 - 2.", [tellVisitor]), tellVisitor);
+  const copied = `**Hello!** ${tellVisitor.replace(/\n+/g, "\n")} Shall we practise?`;
+  assert.equal(keepChecked(copied, [tellVisitor]), copied);
+  assert.match(keepChecked("Easy! 62 - 38 = 26.", []), /I want to be sure/);
+  assert.equal(keepChecked("Yes, 62 - 38 = 24.", []), "Yes, 62 - 38 = 24.");
+  assert.equal(keepChecked("Type it like 47 × 6 = 242.", [], "how? 47 × 6 = 242"), "Type it like 47 × 6 = 242.");
+  assert.equal(keepChecked("17 ÷ 5 = 3 remainder 2", []), "17 ÷ 5 = 3 remainder 2");
 });
 
 test("classic wrong answers get the right reason", () => {
@@ -101,7 +173,7 @@ test("every sum on a mistake's sheet catches that mistake", () => {
 test("other sites get the same marking, and at most 10 sums", () => {
   assert.equal(CHECK.effect, "read");
   assert.equal(check({ sums: "47 × 6 = 242" }).mistakes[0], "forgot_times_carry");
-  assert.match(check({ sums: "62 - 38 = 36" }).tellVisitor, /not right\. The right answer is 24\./);
+  assert.match(check({ sums: "62 - 38 = 36" }).tellVisitor, /not right yet[^]*2 is too small[^]*So 62 - 38 = 24\./);
   assert.equal(check({ sums: "1 + 1\n".repeat(11) }).ok, false);
 });
 

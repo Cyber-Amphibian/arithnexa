@@ -5,17 +5,17 @@
       "name": "arithnexa",
       "front_man": "arithnexa_tutor",
       "hocon": "./arithnexa.network.json",
-      "description": "Paste a sum and I'll say what went wrong and why.",
+      "description": "Type a sum and I'll show you how it works, one step at a time.",
       "tags": [
         "education",
         "maths",
         "offline"
       ],
       "sample_queries": [
-        "My child wrote 47 × 6 = 242. What went wrong?",
+        "I wrote 47 × 6 = 242. What did I do wrong?",
         "Check these: 62 - 38 = 36 and 1/5 + 2/5 = 3/10",
         "Make a practice sheet for forgetting to carry",
-        "Erase my record of mistakes"
+        "Erase my list of mistakes"
       ]
     }
   ],

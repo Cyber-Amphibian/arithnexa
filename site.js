@@ -3,6 +3,8 @@
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
 import { App } from "./js/app.js";
+import { keepChecked } from "./js/checked.js";
+import { PRIVATE_REPLY, screen } from "./js/safe.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -15,7 +17,10 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Hello, I'm Arithnexa. Give me a sum with an answer, such as 47 × 6 = 242, and I'll show you what went wrong.";
+  static GREETING = "Hello! I'm Arithnexa, your maths helper. Type a sum and your answer, like this: 47 × 6 = 242. I'll check it and show you how it works.";
+
+  /** The first chat message while the chat has no AI yet. */
+  static ASLEEP = "Hello! I'm Arithnexa, your maths helper. I'm asleep right now. Please ask a grown-up to wake me up in the box above. Until then, you can check sums and practise at the top of this page.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -24,10 +29,10 @@ export class AssistantMount {
    */
   static DIALOGS = {
     erase_mistake_record: {
-      title: "Erase the record of mistakes?",
+      title: "Erase the list of mistakes?",
       sentence: "This removes the list below from this device. You can't get it back.",
-      confirm: "Erase the record",
-      decline: "Keep the record",
+      confirm: "Yes, erase it",
+      decline: "No, keep it",
     },
   };
 
@@ -51,17 +56,17 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      AssistantMount.keepSafe(booted.engine);
       const needsKey = AssistantMount.needsKey(booted.engine);
+      AssistantMount.arrangeSetup(needsKey);
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+        ? "The chat is asleep. A grown-up can wake it up in the box below. You can still check sums and practise without it."
+        : "The chat is ready. Ask me about a sum!";
+      AssistantMount.greet(needsKey);
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "The chat could not start. You can still check sums and practise on this page.";
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -81,14 +86,81 @@ export class AssistantMount {
   }
 
   /**
-   * Replace the runtime's general first chat message with GREETING. "New chat" keeps the
+   * Replace the runtime's general first chat message with GREETING, or with ASLEEP. "New chat" keeps the
    * first message, so the greeting stays for the whole visit.
    */
-  static greet() {
+  static greet(needsKey) {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      first.textContent = needsKey ? AssistantMount.ASLEEP : AssistantMount.GREETING;
     }
+  }
+
+  /**
+   * Keep the setup box for grown-ups open while the chat has no AI, and closed after that.
+   * The part for an AI provider's key opens only when someone asks for it, or when the
+   * runtime opens it to report a problem.
+   *
+   * :param needsKey: Whether the chat still needs an AI.
+   */
+  static arrangeSetup(needsKey) {
+    const box = document.querySelector("#grown-ups");
+    const online = document.querySelector("#online-ai");
+    online.open = false;
+    box.open = needsKey;
+    online.addEventListener("toggle", () => { if (online.open) box.open = true; });
+  }
+
+  /**
+   * Put the safety rules around the chat. A message about danger, or with private details,
+   * gets a fixed reply and never reaches the AI, also when no AI is set up or while another
+   * answer is on its way. The AI's own answers are checked against the page's marking.
+   *
+   * :param engine: The runtime's engine.
+   */
+  static keepSafe(engine) {
+    const chat = document.querySelector("#agent-app [data-ns-slot=chat]");
+    const input = chat.querySelector("#ns-input");
+    const guard = (event) => {
+      const sends = event.type === "click" ? event.target.closest("#ns-send") : event.target === input && event.key === "Enter" && !event.isComposing;
+      const reply = sends && screen(input.value);
+      if (!reply) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      AssistantMount.bubble("user", reply === PRIVATE_REPLY ? "(I hid this message to keep you safe.)" : input.value.trim());
+      AssistantMount.bubble("bot", reply);
+      input.value = "";
+    };
+    // Capture runs before the runtime's own listeners on the button and the input.
+    chat.addEventListener("click", guard, true);
+    chat.addEventListener("keydown", guard, true);
+
+    const run = engine.runTurn.bind(engine);
+    engine.runTurn = async (text, options) => {
+      // Forms in the chat do not go through the input, so check here too.
+      const reply = screen(`${text} ${JSON.stringify(options?.interaction?.values ?? "")}`);
+      if (reply) throw new Error(reply);
+      App.page.said = [];
+      App.page.asked = text;
+      const result = await run(text, options);
+      const kept = keepChecked(result.text, App.page.said, text);
+      if (kept !== result.text) {
+        const last = engine.history.at(-1);
+        if (last?.role === "assistant") last.content = last.content.replace(result.text, () => kept);
+        result.text = kept;
+      }
+      return result;
+    };
+  }
+
+  /** Add one message to the chat, as plain text. */
+  static bubble(who, text) {
+    const box = document.querySelector("#ns-msgs");
+    const message = document.createElement("div");
+    message.className = `ns-msg ${who}`;
+    message.textContent = text;
+    box.append(message);
+    box.scrollTop = box.scrollHeight;
   }
 
   /**

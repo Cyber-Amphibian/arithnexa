@@ -9,7 +9,7 @@ function showConnection() {
   const local = getSelectedByokProfile()?.router === LOCAL;
   document.documentElement.dataset.connection = navigator.onLine ? "online" : "offline";
   $("connection").textContent = navigator.onLine ? "Online" : "Offline: still working";
-  $("local-status").textContent = local ? "Set to use the model on this computer. Your messages stay on it." : "";
+  $("local-status").textContent = local ? "Ready. The chat uses the AI on this computer, and messages stay here." : "";
 }
 
 async function useThisComputer() {
@@ -20,7 +20,7 @@ async function useThisComputer() {
     const answer = await fetch(`${LOCAL}/models`, { signal: AbortSignal.timeout(8000) });
     model = (await answer.json()).data[0].id;
   } catch {
-    status.textContent = "I couldn't find a model on this computer. Open Nedra Mini first, then press the button again. If the browser asks to reach apps on this device, choose Allow.";
+    status.textContent = "I couldn't find an AI on this computer. Open Nedra Mini first and wait until it is ready. Then press the button again. If the browser asks to reach apps on this device, choose Allow.";
     return;
   }
   const setup = { key: "local", router: LOCAL, model };

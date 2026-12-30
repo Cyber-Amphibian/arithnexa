@@ -23,69 +23,77 @@
   <section id="homework-section" class="book">
     <div class="intro">
       <h1>Don't just mark it wrong. Find out why.</h1>
-      <p>Write the sums with the child's answers. Arithnexa marks them, names the likely mistake and makes practice for it.</p>
+      <p>Type your sums and your answers. I'll check them, show you what went wrong, and help you practise. Everyone makes mistakes. That's how we learn!</p>
     </div>
     <form id="check-form">
-      <label for="homework">Homework, one sum on each line</label>
+      <label for="homework">Your homework. Write one sum on each line.</label>
       <textarea id="homework" rows="6" spellcheck="false">47 × 6 = 242
 62 - 38 = 36
 1/5 + 2/5 = 3/10
 2/3 of 24 = 16
 20% of 60 = 3</textarea>
-      <button type="submit">Mark it</button>
+      <button type="submit">Check my work</button>
     </form>
     <div class="marked">
-      <p id="score" class="score" role="status">Press "Mark it" to try these five.</p>
+      <p id="score" class="score" role="status">Try it! Press "Check my work" to check these five sums.</p>
       <ul id="results"></ul>
     </div>
   </section>
 
   <section id="practice">
-    <h2>Practise the exact mistake</h2>
-    <p>Pick a mistake and every sum on the sheet will catch it.</p>
+    <h2>Now you try</h2>
+    <p>Pick what you want to get better at. I'll make sums for it.</p>
     <form id="sheet-form" class="row">
-      <label>Practise <select id="focus"><optgroup id="focus-mistakes" label="A mistake"></optgroup><optgroup id="focus-skills" label="A skill"></optgroup></select></label>
-      <label>Sums <select id="count"><option>6</option><option>9</option><option>12</option></select></label>
-      <button type="submit">Make a sheet</button>
+      <label>I want to practise <select id="focus"><optgroup id="focus-mistakes" label="Fix a mistake"></optgroup><optgroup id="focus-skills" label="Practise a skill"></optgroup></select></label>
+      <label>How many sums? <select id="count"><option>6</option><option>9</option><option>12</option></select></label>
+      <button type="submit">Make my sums</button>
     </form>
     <div id="sheet-box" class="paper" hidden>
       <h3 id="sheet-title"></h3>
       <p id="sheet-tip" class="tip"></p>
       <ol id="sheet"></ol>
       <p id="sheet-score" class="score" role="status"></p>
-      <div class="row"><button id="mark-sheet" type="button">Mark the sheet</button><button id="print-sheet" class="plain" type="button">Print it</button></div>
-      <details id="answers-box"><summary>Answers for the teacher or parent</summary><p id="sheet-answers"></p></details>
+      <div class="row"><button id="mark-sheet" type="button">Check my answers</button><button id="print-sheet" class="plain" type="button">Print it</button></div>
+      <details id="answers-box"><summary>Answers, for a teacher or parent</summary><p id="sheet-answers"></p></details>
     </div>
-    <h3>Mistakes seen on this device</h3>
-    <p id="record-empty">None yet. Mark some homework and they will show here.</p>
+    <h3>Mistakes to work on</h3>
+    <p id="record-empty">None yet. Check some homework and they will show here.</p>
     <ul id="record"></ul>
-    <button id="erase" class="plain" type="button" hidden>Erase the record</button>
+    <button id="erase" class="plain" type="button" hidden>Erase this list</button>
   </section>
 
   <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
     <h2 id="assistant-heading">Ask Arithnexa</h2>
-    <p>Ask in your own words. The AI explains, but the code on this page does all the marking.</p>
-    <div class="local">
-      <div><strong>Use it with no internet.</strong> If Nedra Mini, or another model, is running on this computer, your messages never leave it.</div>
-      <button id="use-local" type="button">Use Nedra on this computer</button>
-      <p id="local-status" role="status"></p>
-    </div>
-    <p class="assistant-note">With an online AI provider, your messages and the sums go to the provider you choose below. Don't type names or other private details. Nothing is erased until you say yes.</p>
-    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, it could not load. The rest of the page still works.</p>
+    <p>Stuck on a sum? Ask me in your own words. I'll check it and explain it.</p>
+    <p class="stay-safe"><strong>Stay safe.</strong> Don't type your name, address, school or phone number. If someone hurts you or you feel scared, tell a grown-up you trust.</p>
+    <p id="assistant-status" role="status">Waking up the chat… If this message stays, the chat could not start. The rest of the page still works.</p>
     <div id="agent-app">
+      <details id="grown-ups" class="grown-ups" open>
+        <summary>For a grown-up: wake up the chat</summary>
+        <div class="local">
+          <div><strong>Free, with no internet.</strong> Open Nedra Mini, or another AI model, on this computer. Then press the button. Messages never leave this computer.</div>
+          <button id="use-local" type="button">Use Nedra on this computer</button>
+          <p id="local-status" role="status"></p>
+        </div>
+        <details id="online-ai">
+          <summary>Or use an online AI with your own key (AI model settings)</summary>
+          <p class="assistant-note">Messages and sums then go to the AI company you choose. The key is like a password that can cost money, so a grown-up should add it.</p>
+          <div data-ns-slot="settings"></div>
+        </details>
+        <p class="assistant-note">Please stay nearby when a child uses the chat. An AI can make mistakes. The page's own code does all the marking, and it shows its marking below the chat. Messages about danger or private details get a fixed reply and are not sent to the AI, but this looks for known words only and can miss some.</p>
+      </details>
       <div data-ns-slot="header"></div>
       <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
-      <div id="agent-checked" class="agent-checked" hidden><h3>Marked by the page's code</h3><ul id="agent-results"></ul></div>
-      <div data-ns-slot="settings"></div>
+      <div id="agent-checked" class="agent-checked" hidden><h3>Checked by this page</h3><ul id="agent-results"></ul></div>
     </div>
   </section>
 
   <section id="sites">
-    <h2>Let your site's agent use it</h2>
+    <h2>For people who build websites</h2>
     <p>Any open agentic website can ask Arithnexa to mark sums or make practice. Two tools are shared with every site: <code>check_homework</code> and <code>make_practice_sheet</code>. Both only read, and neither needs a name or an account.</p>
     <p>Add this address to your agent's tools: <code id="network-url"></code></p>
   </section>
 </main>
-<footer><p>Free and open source, by <a href="https://nefoxion.tech">Nefoxion Technologies</a>, Lagos. A named mistake is a likely reason, not a certain one.</p></footer>
+<footer><p>Free and open source, by <a href="https://nefoxion.tech">Nefoxion Technologies</a>, Lagos. I can tell what probably went wrong, but I can't be certain.</p></footer>
 </body>
 </html>

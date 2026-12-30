@@ -46,6 +46,15 @@ ul, ol { padding: 0; }
 details { margin-top: 8px; }
 summary { cursor: pointer; color: var(--blue); font-weight: 700; }
 details ol { padding-left: 24px; margin: 6px 0; }
+.result ol { font-size: 18px; }
+.result ol li { margin: 0 0 12px; padding-left: 4px; }
+.result ol li::marker { color: var(--blue); font-weight: 800; }
+.result ol span { display: block; }
+.score.care { color: var(--ink); font-family: inherit; font-size: 19px; line-height: 1.5; }
+.stay-safe { padding: 10px 16px; border-radius: 10px; background: #fff6df; }
+.grown-ups { padding: 14px 20px; margin: 16px 0 24px; border: 2px solid var(--line); border-radius: 10px; }
+.grown-ups > summary { font-size: 18px; }
+#online-ai { margin: 0 0 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 16px 0; }
 select { padding: 9px 10px; border: 2px solid var(--line); border-radius: 8px; background: #fff; max-width: 100%; }
 .paper { padding: 24px 28px; border-radius: 8px; border: 1px solid var(--line); background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 24px 24px, #fff; }

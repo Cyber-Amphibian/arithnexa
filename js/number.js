@@ -35,6 +35,11 @@ export function decimal(r) {
   const digits = String((abs(r.n) * 10n ** BigInt(p)) / r.d).padStart(p + 1, "0");
   return `${r.n < 0n ? "-" : ""}${digits.slice(0, -p)}.${digits.slice(-p)}`;
 }
+// The number with exactly p digits after the point, such as 3.50. p must be enough to be exact.
+export function fixed(r, p) {
+  const [w, f = ""] = decimal(r).split(".");
+  return p ? `${w}.${f.padEnd(p, "0")}` : w;
+}
 export const asFraction = (r) => (r.d === 1n ? String(r.n) : `${r.n}/${r.d}`);
 
 // Read "1,250", "0.5", "3/8", "1 3/8" or "₦40". Returns null when it is not a number.
@@ -44,7 +49,8 @@ export function read(text) {
   let m = s.match(/^(-?)(\d{1,6}) (\d{1,6})\s*\/\s*(\d{1,6})$/);
   if (m && +m[4]) {
     const top = BigInt(m[2]) * BigInt(m[4]) + BigInt(m[3]);
-    return { value: rat(m[1] ? -top : top, m[4]), kind: "mixed", top, bottom: BigInt(m[4]) };
+    const signed = m[1] ? -top : top;
+    return { value: rat(signed, m[4]), kind: "mixed", top: signed, bottom: BigInt(m[4]) };
   }
   m = s.match(/^(-?\d{1,9})\s*\/\s*(\d{1,9})$/);
   if (m) return +m[2] ? { value: rat(m[1], m[2]), kind: "fraction", top: BigInt(m[1]), bottom: BigInt(m[2]) } : null;
