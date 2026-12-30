@@ -105,6 +105,7 @@ function timeIsUp(composition, now) {
 }
 
 // What the visitor reads when a message's 90 seconds run out before its agents finish.
+// Arithnexa: names no number, because a model on the visitor's own computer gets longer.
 export const OUT_OF_TIME = "The agents did not finish in the time each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.";
 
 // The message's deadline as a signal for its model calls, on this site and in partner

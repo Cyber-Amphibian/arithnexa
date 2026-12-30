@@ -2,7 +2,7 @@ Arithnexa
 Copyright 2026 Nefoxion Technologies Limited
 
 The runtime/ folder is the browser runtime from cognizant-ai-labs/agentic-web (Apache 2.0),
-a changed copy of cognizant-ai-lab/nsdeploy. Two changes were made here; see runtime/README.md.
+a changed copy of cognizant-ai-lab/nsdeploy. Arithnexa makes a few small changes to it; see runtime/README.md.
 site.js, part of style.css and the files in bridge/ and .well-known/ are adapted from or built
 by the same project's agentify-website skill.
 Fredoka and Nunito are under the SIL Open Font License; see fonts/.

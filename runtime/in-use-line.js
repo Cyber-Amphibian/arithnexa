@@ -5,7 +5,7 @@
 // built from the applied setup, so it changes after Save and start, not while the visitor
 // edits the form.
 
-import { modelLabel as shortName } from "./model-label.js";
+import { modelLabel as shortName } from "./model-label.js"; // Arithnexa: no file paths in labels
 import { isPlaceholderModel, normalizeModelName } from "./model.js";
 
 /**

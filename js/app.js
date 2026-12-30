@@ -209,6 +209,7 @@ export class App {
   showResults(checked) {
     const list = $("results");
     list.replaceChildren();
+    $("score").classList.remove("start");
     $("score").classList.toggle("care", Boolean(checked.danger));
     if (!checked.ok) {
       $("score").textContent = checked.reason;

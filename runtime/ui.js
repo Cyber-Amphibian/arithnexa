@@ -429,7 +429,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       ${engine.mockLLM
         ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
         : needsByok
-          ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
+          // Arithnexa: Nedra runs on the visitor's own computer and needs no key.
+          ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required, or use Nedra</div>`
         : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
       <div class="ns-breadcrumb" id="ns-breadcrumb">${escapeHtml(location.host)}</div>
       <button class="ns-devtoggle" id="ns-devtoggle" title="Show the technical execution trace">⚙ Developer</button>

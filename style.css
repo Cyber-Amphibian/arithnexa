@@ -50,6 +50,7 @@ details ol { padding-left: 24px; margin: 6px 0; }
 .result ol li { margin: 0 0 12px; padding-left: 4px; }
 .result ol li::marker { color: var(--blue); font-weight: 800; }
 .result ol span { display: block; }
+.score.start { color: var(--ink); }
 .score.care { color: var(--ink); font-family: inherit; font-size: 19px; line-height: 1.5; }
 .levels { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 0; padding: 0; border: 0; }
 .levels legend { float: left; padding: 0 14px 0 0; font-weight: 700; }

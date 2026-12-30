@@ -1,10 +1,12 @@
 # Browser runtime
 
-Arithnexa changes three things from the agentify-website copy: in `engine.js`, a message that
+Arithnexa changes four things from the agentify-website copy: in `engine.js`, a message that
 runs on a model on the visitor's own computer gets 300 seconds instead of 90, and the
 out-of-time message in `runner.js` no longer names a number. Labels in `ui.js` and
 `in-use-line.js` show a short model name from `model-label.js`, because a model on the
-visitor's own computer often reports its whole file path.
+visitor's own computer often reports its whole file path. The badge in `ui.js` that says
+"API key required" adds "or use Nedra", because a model on the visitor's own computer needs
+no key.
 
 This folder runs the agent network in the visitor's browser. Copy it into each
 agentified site, and do not change it there.
