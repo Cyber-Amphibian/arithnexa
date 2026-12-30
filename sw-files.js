@@ -1,5 +1,5 @@
 // Written by make-offline-list.mjs. Do not edit.
-self.VERSION = "c4642d74a5a6";
+self.VERSION = "a6f03cc74366";
 self.FILES = [
  "./",
  "agent-manifest.json",
@@ -11,7 +11,9 @@ self.FILES = [
  "icon.svg",
  "js/app.js",
  "js/checked.js",
+ "js/find.js",
  "js/homework.js",
+ "js/levels.js",
  "js/mistakes.js",
  "js/number.js",
  "js/offline.js",
@@ -43,6 +45,7 @@ self.FILES = [
  "runtime/langchain-runner.mjs",
  "runtime/llm.js",
  "runtime/mcp.js",
+ "runtime/model-label.js",
  "runtime/model.js",
  "runtime/openrouter-connect.js",
  "runtime/otari-connect.js",

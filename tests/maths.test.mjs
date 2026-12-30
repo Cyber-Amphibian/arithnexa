@@ -7,8 +7,11 @@ import { checkHomework } from "../js/homework.js";
 import { MISTAKES, diagnose, explain, givenBy } from "../js/mistakes.js";
 import { SKILLS, rng, sheet } from "../js/practice.js";
 import { answer, mark, parse, steps } from "../js/sums.js";
+import { LEVELS } from "../js/levels.js";
+import { modelLabel } from "../runtime/model-label.js";
 import { CHECK, check } from "../js/tools.js";
-import { keepChecked } from "../js/checked.js";
+import { findProblem } from "../js/find.js";
+import { CANNOT_CHECK, keepChecked } from "../js/checked.js";
 import { DANGER_REPLY, PRIVATE_REPLY, SAD_REPLY, screen } from "../js/safe.js";
 
 const one = (line) => checkHomework(line).results[0];
@@ -43,29 +46,31 @@ test("the last step always ends on the right answer", () => {
   }
 });
 
-// Every sum in a text, such as "8 + 8 + 8 = 24", worked out again on its own.
+// Work out every equality in a text again, such as "(40 + 7) × 6 = 240 + 42 = 282".
 function falseSums(text) {
-  const number = String.raw`-?\d+(?:\.\d+)?(?:/\d+)?`;
-  const found = [...text.matchAll(new RegExp(`(?<![\\d./%]|of |[-+×÷] )(${number}(?: [-+×÷] ${number})+) = (${number})(?! remainder|[\\d/%])`, "g"))];
-  const read = (t) => t.split("/").map(Number).reduce((a, b) => a / b);
-  const wrong = found.filter(([, left, right]) => {
-    const [first, ...rest] = left.split(/ ([-+×÷]) /);
-    let v = read(first);
-    for (let i = 0; i < rest.length; i += 2) v = { "+": (x) => v + x, "-": (x) => v - x, "×": (x) => v * x, "÷": (x) => v / x }[rest[i]](read(rest[i + 1]));
-    return Math.abs(v - read(right)) > 1e-6 * Math.max(1, Math.abs(v));
-  });
-  return { checked: found.length, wrong: wrong.map(([all]) => all) };
+  const wrong = [];
+  let checked = 0;
+  for (const line of text.split(/(?<=[.?!:]) |, | and | is /)) {
+    for (const m of line.matchAll(/(?<![\w%])(?<![%\d] of )[-(\d][\d .+×÷()/-]*(?: = [-(\d][\d .+×÷()/-]*)+/g)) {
+      if (/^\s*remainder/.test(line.slice(m.index + m[0].length))) continue;
+      const values = m[0].replace(/\.\s*$/, "").split(" = ").map((side) => Function(`return ${side.trim().replace(/\.$/, "").replace(/(\d+) (\d+)\/(\d+)/g, "($1+$2/$3)").replace(/(\d+)\/(\d+)/g, "($1/$2)").replace(/×/g, "*").replace(/÷/g, "/").replace(/- -/g, "+ ")}`)());
+      checked += values.length - 1;
+      if (values.some((v) => !(Math.abs(v - values[0]) <= 1e-6 * Math.max(1, Math.abs(v))))) wrong.push(m[0]);
+    }
+  }
+  return { checked, wrong };
 }
+const EVERY_LEVEL = Object.keys(LEVELS);
 
 test("every sum written inside a step is true", () => {
   let checked = 0;
   const lines = ["1000 - 1", "1002 - 7", "50000 - 12345", "500 - 500", "5 - 9", "120 - 340", "999 + 1", "0 + 7", "0 × 7", "1 × 9", "300 × 20", "345 × 267", "4 ÷ 9", "1000 ÷ 7", "7 ÷ 1", "-5 + 3", "-5 - -3", "-4 × 6", "-12 ÷ -3", "0 × -3", "2.5 × 0.4", "1.5 + 1.5", "0.3 - 1.25", "7.5 ÷ 2.5", "1 ÷ 0.3", "3 × 1/2", "2 1/3 - 5/6", "-1 1/2 + 1/4", "1/4 - 3/4", "2/3 of 10", "5% of 30", "100% of 7", "12.5% of 80", "0% of 9", "33% of 50"];
   for (const skill of Object.keys(SKILLS)) for (let seed = 0; seed < 40; seed++) lines.push(...sheet(skill, 12, seed).sums.map((s) => s.question));
-  for (const line of lines) {
+  for (const line of lines) for (const level of EVERY_LEVEL) {
     const { sum } = parse(line);
-    const list = steps(sum);
+    const list = steps(sum, level);
     const { checked: n, wrong } = falseSums(list.join(" "));
-    assert.deepEqual(wrong, [], line);
+    assert.deepEqual(wrong, [], `${level} ${line}`);
     assert.ok(!/undefined|NaN|null|\. ?\.|\d n\b/.test(list.join(" ")), `${line}: ${list.join(" ")}`);
     assert.ok(list.at(-1).includes(answer(sum).split(" (")[0]), `${line}: ${list.at(-1)}`);
     checked += n;
@@ -82,11 +87,13 @@ test("every explanation of a mistake is true and uses the child's own sum", () =
         for (const g of givenBy(id, sum)) {
           const given = g.d === 1n ? `${g.n}` : `${g.n}/${g.d}`;
           if (given.split("/").some((t) => t.replace("-", "").length > 9)) continue;
-          const { why, tip } = explain(id, sum, given);
-          assert.ok(!/undefined|NaN|null|\[object/.test(why + tip), `${id} ${question}: ${why}`);
-          const { checked: n, wrong } = falseSums(why);
-          assert.deepEqual(wrong, [], `${id} ${question} = ${given}: ${why}`);
-          checked += n;
+          for (const level of EVERY_LEVEL) {
+            const { why, tip } = explain(id, sum, given, level);
+            assert.ok(!/undefined|NaN|null|\[object/.test(why + tip), `${id} ${question}: ${why}`);
+            const { checked: n, wrong } = falseSums(why);
+            assert.deepEqual(wrong, [], `${level} ${id} ${question} = ${given}: ${why}`);
+            checked += n;
+          }
         }
       }
     }
@@ -119,15 +126,39 @@ test("messages about danger get the fixed reply and never reach the marking", ()
   for (const t of ["62 - 38 = 36", "I wrote 47 × 6 = 242. What did I do wrong?", "Make sums for forgetting to carry", "How do I cut 3/4 into parts?", "I don't understand fractions", "100000 - 1 = 99999", "Is this hard?", "a cake is cut into 8 pieces"]) assert.equal(screen(t), null, t);
 });
 
+test("levels change the words, never the marking", () => {
+  const seen = EVERY_LEVEL.map((level) => check({ sums: "62 - 38 = 36", level }));
+  assert.equal(new Set(seen.map((c) => c.tellVisitor)).size, 3);
+  for (const c of seen) { assert.equal(c.wrong, 1); assert.deepEqual(c.mistakes, ["smaller_from_larger"]); assert.match(c.tellVisitor, /24/); }
+  assert.equal(check({ sums: "62 - 38 = 36", level: "constructor" }).tellVisitor, seen[0].tellVisitor);
+});
+
+test("a sum is found inside an ordinary message", () => {
+  const known = {
+    "I wrote 62 - 38 = 36. What did I do wrong?": "62 - 38 = 36", "is 47 × 6 = 242 right?": "47 × 6 = 242", "please check 1/2 + 1/3 = 2/5 for me": "1/2 + 1/3 = 2/5", "what is 20% of 60": "20% of 60",
+    "Check these: 62 - 38 = 36 and 1/5 + 2/5 = 3/10": "62 - 38 = 36\n1/5 + 2/5 = 3/10", "what is a fraction?": "", "I am 9 years old": "", "make 6 sums": "",
+  };
+  for (const [message, sums] of Object.entries(known)) assert.equal(findProblem(message), sums, message);
+});
+
+test("a model's file path never shows", () => {
+  assert.equal(modelLabel("C:\\Users\\SOME ONE\\Nedra Mini\\models\\nedra-mini-2b-v6-q4_k_m.gguf"), "Nedra Mini 2B");
+  assert.equal(modelLabel("/home/ada/Qwen3.5-2B-Q4_K_M.gguf"), "Qwen3.5-2B");
+  assert.equal(modelLabel("/home/ada/model"), "model");
+  assert.equal(modelLabel("qwen/qwen3.8-flash"), "qwen/qwen3.8-flash");
+});
+
 test("the chat never changes the page's own marking", () => {
   const { tellVisitor } = check({ sums: "62 - 38 = 36" });
   assert.equal(keepChecked("It is wrong because 8 - 2.", [tellVisitor]), tellVisitor);
+  assert.equal(keepChecked("Keep trying, you are doing great!", [tellVisitor]), `${tellVisitor}\n\nKeep trying, you are doing great!`);
+  assert.equal(keepChecked("Your answer was right all along!", [tellVisitor]), tellVisitor);
   const copied = `**Hello!** ${tellVisitor.replace(/\n+/g, "\n")} Shall we practise?`;
   assert.equal(keepChecked(copied, [tellVisitor]), copied);
-  assert.match(keepChecked("Easy! 62 - 38 = 26.", []), /I want to be sure/);
-  assert.equal(keepChecked("Yes, 62 - 38 = 24.", []), "Yes, 62 - 38 = 24.");
-  assert.equal(keepChecked("Type it like 47 × 6 = 242.", [], "how? 47 × 6 = 242"), "Type it like 47 × 6 = 242.");
-  assert.equal(keepChecked("17 ÷ 5 = 3 remainder 2", []), "17 ÷ 5 = 3 remainder 2");
+  assert.equal(keepChecked("Easy! 62 - 38 = 26.", []), CANNOT_CHECK);
+  assert.equal(keepChecked("It is x^3/3 + C.", [], "what is the integral of x squared?"), CANNOT_CHECK);
+  assert.equal(keepChecked("I can't do that one.", [], "solve my riddle"), "I can't do that one.");
+  assert.equal(keepChecked("A fraction is a part of a whole, such as $1/2$.", [], "what is a fraction?"), "A fraction is a part of a whole, such as 1/2.");
 });
 
 test("classic wrong answers get the right reason", () => {

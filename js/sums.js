@@ -1,5 +1,6 @@
 // Reads a written sum and works it out exactly. Plain code, no AI.
 import { add, asFraction, decimal, div, mul, places, rat, read, same, sub } from "./number.js";
+import { shortSteps } from "./levels.js";
 import { worked } from "./steps.js";
 
 const NUM = String.raw`-?(?:\d+ \d+\/\d+|\d+\/\d+|[₦$£€]?(?:\d[\d,]*)?\.?\d+)`;
@@ -86,4 +87,4 @@ export function mark(sum, given) {
 }
 
 // How to do the sum, one small step at a time.
-export const steps = (sum) => worked(sum, value(sum), written);
+export const steps = (sum, level = "beginner") => (level === "beginner" ? worked(sum, value(sum), written) : shortSteps(sum, value(sum), level));

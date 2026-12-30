@@ -2,6 +2,7 @@
 // really follow, written as code: "what would I get if I always forgot to carry?" When the
 // child's answer equals what a wrong rule gives, that rule is the likely mistake.
 import { add, decimal, div, fixed, mul, places, rat, read, same, sub } from "./number.js";
+import { reason } from "./levels.js";
 import { place } from "./steps.js";
 import { value } from "./sums.js";
 
@@ -236,7 +237,9 @@ export function diagnose(sum, given) {
   return found;
 }
 
-// What to tell the child about a likely mistake.
-export function explain(id, sum, given) {
-  return { id, name: MISTAKES[id].name, why: MISTAKES[id].say(sum, read(given).value), tip: MISTAKES[id].tip };
+// What to say about a likely mistake, in the words of the chosen level.
+export function explain(id, sum, given, level = "beginner") {
+  const m = MISTAKES[id];
+  const got = read(given).value;
+  return { id, name: m.name, ...(level === "beginner" ? { why: m.say(sum, got), tip: m.tip } : reason(id, level, sum, got, value(sum))) };
 }

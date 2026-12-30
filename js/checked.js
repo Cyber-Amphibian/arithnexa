@@ -1,19 +1,30 @@
 // Makes sure the chat never shows a child wrong maths.
+import { wantsAnswer } from "./find.js";
 import { checkHomework, splitSums } from "./homework.js";
 
 const loose = (text) => String(text ?? "").replace(/^\s*(\d+\.|[-*•])\s+/gm, "").replace(/[*_`#]/g, "").replace(/[−–]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
 const SUM = /(?<![\d./+×÷*-] ?)\d+(?:\.\d+)?(?:\/\d+)? ?[-+×÷*] ?\d+(?:\.\d+)?(?:\/\d+)? ?= ?\d+(?:\.\d+)?(?:\/\d+)?(?! ?(?:r\b|remainder))/g;
 
+export const CANNOT_CHECK = "I can't check that one, and I don't want to guess. Please type it with numbers and signs, like this: 62 - 38 = 36, or 1/2 + 1/3, or 20% of 60.";
+
 // Small AI models sometimes garble maths when they reword it. "checked" holds what the
 // page's code said in this turn. If the AI left out or changed any of it, the child sees the
-// code's words instead. With no checked words, a wrong sum of the AI's own is not shown.
+// code's words instead. With no checked words, the AI may talk about an idea, but it may not
+// give an answer of its own.
 export function keepChecked(reply, checked, asked = "") {
-  const text = String(reply ?? "");
+  const text = String(reply ?? "").trim();
   if (checked.length) {
     const said = loose(text);
-    return checked.every((words) => said.includes(loose(words))) ? text : checked.join("\n\n");
+    if (checked.every((words) => said.includes(loose(words)))) return text;
+    // The agent is asked for one friendly sentence. It goes under the checked words, unless
+    // it holds a number or a claim about right and wrong, which only the code may make.
+    const friendly = text && text.length <= 220 && !/[\d=\n]|\b(right|wrong|correct|incorrect|answer|mistake|tool|visitor|result)/i.test(text);
+    return [...checked, ...(friendly ? [text] : [])].join("\n\n");
   }
-  const own = (loose(text).match(SUM) || []).filter((sum) => !loose(asked).includes(sum));
-  const wrong = own.some((sum) => checkHomework(splitSums(sum)[0]).wrong);
-  return wrong ? "I want to be sure I get this right. Please type the sum with numbers and signs, like this: 62 - 38 = 36. Then I can check it for you." : text;
+  if (!wantsAnswer(asked)) {
+    // Talk about an idea. Examples are fine, as long as they are true.
+    const wrong = (loose(text).match(SUM) || []).some((sum) => checkHomework(splitSums(sum)[0]).wrong);
+    if (!wrong) return text.replace(/\$+([^$\n]+)\$+/g, "$1").replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "$1/$2");
+  } else if (!/[\d=]/.test(text)) return text;
+  return CANNOT_CHECK;
 }

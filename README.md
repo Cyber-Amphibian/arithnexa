@@ -10,6 +10,7 @@ It is an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web
 
 - **Code does the maths, not the AI.** Each of 25 common mistakes, such as "forgot to carry" or "added the bottom numbers too", is written as a rule that gives the wrong answer a child would get. When the child's answer matches a rule, that is the likely reason. The agent only explains the result.
 - **Practice that catches the mistake.** Every sum on a mistake's sheet is one where that mistake gives a wrong answer.
+- **Three levels.** Beginner uses very easy words, Medium uses school words and Pro is for adults. The marking is the same at every level.
 - **Offline.** After the first visit the page opens with no internet. If a model runs on the same computer, such as Nedra Mini, the agent works offline too, and the visitor's messages stay on that computer.
 - **Shared with every agent site.** `check_homework` and `make_practice_sheet` are open to any site, with no account.
 - **Safer for children.** Messages about danger, sadness or private details get a fixed reply and never reach the AI. If the AI changes the words the page's code checked, the child sees the code's words instead. The setup for the AI is marked for grown-ups.

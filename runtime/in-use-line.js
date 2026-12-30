@@ -5,6 +5,7 @@
 // built from the applied setup, so it changes after Save and start, not while the visitor
 // edits the form.
 
+import { modelLabel as shortName } from "./model-label.js";
 import { isPlaceholderModel, normalizeModelName } from "./model.js";
 
 /**
@@ -75,7 +76,7 @@ export class InUseLine {
    */
   static modelLabel(model, siteModel) {
     const chosen = normalizeModelName(model);
-    if (!isPlaceholderModel(chosen)) return chosen;
+    if (!isPlaceholderModel(chosen)) return shortName(chosen);
     const declared = normalizeModelName(siteModel);
     if (!isPlaceholderModel(declared)) return `${declared} (this site's model)`;
     return "no model set";

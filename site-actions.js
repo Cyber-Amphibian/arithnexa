@@ -1,7 +1,6 @@
 // The actions the assistant on this page can call.
 import { App } from "./js/app.js";
-import { checkHomework } from "./js/homework.js";
-import { CHECK, SHEET_SCHEMA, check } from "./js/tools.js";
+import { CHECK, SHEET_SCHEMA } from "./js/tools.js";
 
 // "last_mistake" saves the model from having to remember an id between messages.
 const PAGE_SHEET = structuredClone(SHEET_SCHEMA);
@@ -9,14 +8,7 @@ PAGE_SHEET.properties.focus.enum.unshift("last_mistake");
 PAGE_SHEET.properties.focus.description = "last_mistake for the mistake just found. Otherwise a mistake or a skill, such as forgot_carry, multiply or percent.";
 
 export function registerActions(actions) {
-  actions.register({ ...CHECK, execute(args) {
-    const checked = check(args);
-    if (checked.ok) {
-      App.page.showChecked(checkHomework(args.sums));
-      App.page.said.push(checked.tellVisitor);
-    }
-    return checked;
-  } });
+  actions.register({ ...CHECK, execute: ({ sums }) => App.page.mark(sums) });
   actions.register({
     name: "make_practice_sheet",
     description: "Put a new practice sheet on the page, replacing the last one. Call it only when the visitor asks for practice. For a mistake, every sum is one where that mistake gives a wrong answer.",
@@ -29,9 +21,7 @@ export function registerActions(actions) {
       if (!chosen) return { ok: false, reason: "I haven't found a mistake yet. Check a sum first, or tell me what you want to practise." };
       const made = App.page.makeSheet(chosen, count);
       if (!made.ok) return made;
-      const tellVisitor = `I made ${made.sums.length} practice sums for you. Look for "Now you try" on this page.${made.tip ? ` Here is a tip. ${made.tip}` : ""} Take your time. You can do it!`;
-      App.page.said.push(tellVisitor);
-      return { ok: true, tellVisitor };
+      return App.page.say(`I made ${made.sums.length} practice sums for you. Look for "Now you try" on this page.${made.tip ? ` Here is a tip. ${made.tip}` : ""}${App.page.level === "beginner" ? " Take your time. You can do it!" : ""}`, { ok: true });
     },
   });
   actions.register({

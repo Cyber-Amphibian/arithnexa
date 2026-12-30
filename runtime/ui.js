@@ -6,6 +6,7 @@
 // (--ns-primary, --ns-bg, --ns-font, etc.) set on the host page; this module
 // imposes layout, not brand.
 
+import { modelLabel } from "./model-label.js"; // Arithnexa: no file paths in labels
 import { ChatMessageType } from "./kernel.js";
 import {
   canUseByokCookie,
@@ -566,11 +567,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
             // Keep the violation visible; a later successful call must not hide it.
           } else if (ev.verifiedReal || ev.respModel) {
             badge.className = "ns-llmbadge real";
-            badge.textContent = `● real LLM (${ev.respModel || ev.model})`;
-            badge.title = `Verified response from ${ev.respModel || ev.model}.`;
+            badge.textContent = `● real LLM (${modelLabel(ev.respModel || ev.model)})`;
+            badge.title = `Verified response from ${modelLabel(ev.respModel || ev.model)}.`;
           } else if (ev.phase === "end") {
             badge.className = "ns-llmbadge real";
-            const requestedModel = ev.model || engine.modelOverride || "unknown";
+            const requestedModel = modelLabel(ev.model || engine.modelOverride || "unknown");
             badge.textContent = requestedModel === "unknown"
               ? "LLM active — provider omitted model"
               : `LLM active (requested: ${requestedModel})`;
@@ -1059,7 +1060,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       case "mcp_call": return ev.phase === "end" ? `MCP ${ev.method}` : null;
       case "tool_call": return ev.phase === "end" ? `Ran tool: ${ev.tool}` : null;
       case "rest_call": return ev.phase === "end" ? `Backend call: ${ev.url}` : null;
-      case "model_call": return ev.phase === "end" ? `LLM call (${ev.model || "?"})${ev.mock ? " [mock]" : ""}` : null;
+      case "model_call": return ev.phase === "end" ? `LLM call (${modelLabel(ev.model) || "?"})${ev.mock ? " [mock]" : ""}` : null;
       case "agent": return ev.phase === "start" ? `Agent “${ev.agent}” started` : null;
       default: return null;
     }
@@ -1171,7 +1172,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     ? "Saved setups are kept in this browser and mirrored to a local cookie, so they follow nsDeploy across localhost ports."
     : "Saved setups are kept in this browser for this site.";
 
-  const profileLabel = (p) => `${p.name || guessByokProfileName(p)}${p.model ? ` (${p.model})` : ""}`;
+  const profileLabel = (p) => `${p.name || guessByokProfileName(p)}${p.model ? ` (${modelLabel(p.model)})` : ""}`;
   const refreshProfileOptions = (selectedId = profileStore.selectedId) => {
     profileEl.innerHTML = trustedHtml(`<option value="">Custom / unsaved</option>` +
       profileStore.profiles.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(profileLabel(p))}</option>`).join(""));
@@ -1828,7 +1829,7 @@ function rowLabel(ev) {
     case "model_call": {
       const via = ev.routerHost ? ` via ${escapeHtml(ev.routerHost)}` : "";
       const flag = ev.mock ? ' <span style="color:#b45309;font-weight:700">[MOCK — not a real LLM]</span>' : "";
-      detail = `${escapeHtml(ev.model || "")}${flag} <span class="ns-meta">${via} · key: ${escapeHtml(ev.keySource || "")}</span>`;
+      detail = `${escapeHtml(modelLabel(ev.model))}${flag} <span class="ns-meta">${via} · key: ${escapeHtml(ev.keySource || "")}</span>`;
       break;
     }
     case "tool_call": detail = `${escapeHtml(ev.tool || "")} <span class="ns-meta">(${escapeHtml(ev.toolKind || "")})</span>`; break;

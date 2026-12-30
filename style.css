@@ -51,6 +51,18 @@ details ol { padding-left: 24px; margin: 6px 0; }
 .result ol li::marker { color: var(--blue); font-weight: 800; }
 .result ol span { display: block; }
 .score.care { color: var(--ink); font-family: inherit; font-size: 19px; line-height: 1.5; }
+.levels { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 0; padding: 0; border: 0; }
+.levels legend { float: left; padding: 0 14px 0 0; font-weight: 700; }
+.levels label { cursor: pointer; }
+.levels input { position: absolute; opacity: 0; }
+.levels span { display: block; padding: 8px 20px; border: 2px solid var(--blue); margin-left: -2px; background: #fff; color: var(--blue); font-weight: 800; }
+.levels label:first-of-type span { border-radius: 8px 0 0 8px; }
+.levels label:last-of-type span { border-radius: 0 8px 8px 0; }
+.levels input:checked + span { background: var(--blue); color: #fff; }
+.levels input:focus-visible + span { outline: 3px solid #f0a81c; outline-offset: 2px; position: relative; }
+.intro .level-note, .level-note { margin: 6px 0 12px; font-size: 16px; color: var(--muted); }
+.slow { margin-top: 4px; font-size: 14px; }
+.ns-turn-status:has(.slow) { flex-wrap: wrap; }
 .stay-safe { padding: 10px 16px; border-radius: 10px; background: #fff6df; }
 .grown-ups { padding: 14px 20px; margin: 16px 0 24px; border: 2px solid var(--line); border-radius: 10px; }
 .grown-ups > summary { font-size: 18px; }
@@ -76,7 +88,7 @@ select { padding: 9px 10px; border: 2px solid var(--line); border-radius: 8px; b
 .assistant-note, footer { color: var(--muted); font-size: 16px; }
 code { background: var(--soft); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
 footer { max-width: 1120px; margin: auto; padding: 24px; border-top: 1px solid var(--line); }
-@media (max-width: 760px) { .book { grid-template-columns: minmax(0, 1fr); padding-block: 16px !important; } nav { order: 3; margin: 0; width: 100%; } .connection { margin-left: auto; } .local { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .levels legend { float: none; width: 100%; padding: 0 0 6px; } .levels span { padding: 8px 16px; } .book { grid-template-columns: minmax(0, 1fr); padding-block: 16px !important; } nav { order: 3; margin: 0; width: 100%; } .connection { margin-left: auto; } .local { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media print { header, footer, .book, #sheet-form, #practice > h2, #practice > p, #practice > h3, #record, #erase, #assistant, #sites, #sheet-box .row, #answers-box, .sheet-mark, #sheet-score { display: none !important; } .paper { border: 0; } #sheet { grid-template-columns: 1fr 1fr; gap: 40px; } }
 /* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
@@ -168,7 +180,7 @@ body > dialog button { margin-right: 8px; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) { .levels legend { float: none; width: 100%; padding: 0 0 6px; } .levels span { padding: 8px 16px; }
   .assistant-panels { grid-template-columns: 1fr; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }

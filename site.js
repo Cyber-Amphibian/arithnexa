@@ -4,6 +4,7 @@
 // The page needs the mount markup from assistant-section.html.
 import { App } from "./js/app.js";
 import { keepChecked } from "./js/checked.js";
+import { findProblem, wantsAnswer } from "./js/find.js";
 import { PRIVATE_REPLY, screen } from "./js/safe.js";
 
 /**
@@ -57,6 +58,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       AssistantMount.keepSafe(booted.engine);
+      AssistantMount.watchSlowAnswers();
       const needsKey = AssistantMount.needsKey(booted.engine);
       AssistantMount.arrangeSetup(needsKey);
       status.textContent = needsKey
@@ -143,6 +145,12 @@ export class AssistantMount {
       App.page.said = [];
       App.page.asked = text;
       const result = await run(text, options);
+      // Small models sometimes answer without asking the page to mark the sum. Then the
+      // page finds the sum in the message and marks it anyway.
+      if (!App.page.said.length && wantsAnswer(text)) {
+        const sums = findProblem(text);
+        if (sums) App.page.mark(sums);
+      }
       const kept = keepChecked(result.text, App.page.said, text);
       if (kept !== result.text) {
         const last = engine.history.at(-1);
@@ -151,6 +159,34 @@ export class AssistantMount {
       }
       return result;
     };
+  }
+
+  /**
+   * After ten seconds, say that the AI is still thinking and for how long, so nobody takes
+   * a slow computer for a broken page.
+   */
+  static watchSlowAnswers() {
+    let since = 0;
+    let last = null;
+    setInterval(() => {
+      const status = document.querySelector("#ns-msgs .ns-turn-status");
+      if (!status) return;
+      if (status !== last) {
+        last = status;
+        since = Date.now();
+      }
+      const seconds = Math.round((Date.now() - since) / 1000);
+      if (seconds < 10) return;
+      let line = status.querySelector(".slow");
+      if (!line) {
+        line = document.createElement("div");
+        line.className = "slow";
+        // The status is read aloud when it changes. A clock would never stop talking.
+        line.setAttribute("aria-hidden", "true");
+        status.append(line);
+      }
+      line.textContent = `Still thinking (${seconds} seconds). An AI on your own computer can take a minute or two.`;
+    }, 1000);
   }
 
   /** Add one message to the chat, as plain text. */
