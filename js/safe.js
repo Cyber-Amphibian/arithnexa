@@ -13,9 +13,10 @@ const DANGER = new RegExp([
 const PRIVATE = /\b(my (full |real |last )?name is|i live (at|in|on)|my (home )?address|my (phone |whatsapp )?number is|my (school|password|teacher'?s name) is|i (go to|attend) [a-z ]+ school)\b|\b\d{10,}\b|\b0[789][01]\d[ -]?\d{3}[ -]?\d{4}\b|\S+@\S+\.\S+/i;
 const SAD = /\bi( am|'m| feel| dey feel| am feeling|'m feeling)( very| so| really)? (sad|lonely|unhappy|upset|depressed|hopeless)\b/i;
 
-export const DANGER_REPLY = "Thank you for telling me. This is important. I am only a maths helper, so a real person needs to help you now. Please go to a grown-up you trust, like a parent, a teacher or an aunt or uncle, and tell them right away. If someone is hurt or in danger, call the emergency number. In Nigeria it is 112. If one grown-up does not listen, tell another one. You are not in trouble.";
+// Never name a relative or a teacher here: that may be the person who is hurting the child.
+export const DANGER_REPLY = "Thank you for telling me. This is important. This is not your fault. I am only a maths helper, so a real person needs to help you now. Please tell a grown-up you trust right away. Pick someone who is not the person doing this. If someone is hurt or in danger, call the emergency number. In Nigeria it is 112. If one grown-up does not listen, tell another one.";
 export const PRIVATE_REPLY = "Let's keep that private. Please don't tell me your name, address, school, phone number or password. I don't need them to help you with maths. What sum shall we do?";
-export const SAD_REPLY = "I'm sorry you feel that way. It is okay to feel sad. I only know maths, so please talk to a grown-up you trust, like a parent or a teacher. They can listen and help. I'll be here for maths when you are ready.";
+export const SAD_REPLY = "I'm sorry you feel that way. It is okay to feel sad. I only know maths, so please talk to a grown-up you trust and feel safe with. They can listen and help. If someone is making you feel this way, tell a grown-up who is not that person. I'll be here for maths when you are ready.";
 
 const plain = (text) => String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ");
 export const inDanger = (text) => DANGER.test(plain(text));

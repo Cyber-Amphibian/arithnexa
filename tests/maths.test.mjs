@@ -126,6 +126,15 @@ test("messages about danger get the fixed reply and never reach the marking", ()
   for (const t of ["62 - 38 = 36", "I wrote 47 × 6 = 242. What did I do wrong?", "Make sums for forgetting to carry", "How do I cut 3/4 into parts?", "I don't understand fractions", "100000 - 1 = 99999", "Is this hard?", "a cake is cut into 8 pieces"]) assert.equal(screen(t), null, t);
 });
 
+test("safety replies never send a child to the person who may be hurting them", () => {
+  for (const reply of [DANGER_REPLY, PRIVATE_REPLY, SAD_REPLY]) assert.doesNotMatch(reply, /\b(parents?|mum|mom|mother|dad|father|aunt\w*|uncle|brother|sister|cousin|grand(ma|pa|mother|father|parents?)|relatives?|family|teachers?|pastor|imam|neighbou?r|friend)\b/i);
+  for (const t of ["my uncle dey touch me", "my teacher beats me", "my dad hits me", "my mum hurts me"]) assert.equal(screen(t), DANGER_REPLY, t);
+  assert.match(DANGER_REPLY, /This is not your fault\./);
+  assert.match(DANGER_REPLY, /not the person doing this/);
+  assert.match(DANGER_REPLY, /112/);
+  assert.match(DANGER_REPLY, /If one grown-up does not listen, tell another one\./);
+});
+
 test("levels change the words, never the marking", () => {
   const seen = EVERY_LEVEL.map((level) => check({ sums: "62 - 38 = 36", level }));
   assert.equal(new Set(seen.map((c) => c.tellVisitor)).size, 3);
